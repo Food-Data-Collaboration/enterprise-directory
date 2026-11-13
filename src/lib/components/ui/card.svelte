@@ -1,11 +1,16 @@
 <script lang="ts">
     import { type Snippet } from "svelte";
     import type { ResolvedPathname } from "$app/types";
+    import {
+        profileAttributes,
+        type ProfileRef,
+    } from "$lib/models/profile_link";
 
     let {
         title,
         image,
         link,
+        profile,
         landscape,
         analyticsCallback,
         children,
@@ -13,6 +18,7 @@
         title: string;
         image?: string;
         link?: ResolvedPathname;
+        profile?: ProfileRef;
         landscape?: boolean;
         analyticsCallback: () => void;
         children: Snippet;
@@ -27,7 +33,11 @@
     {/if}
     <section>
         {#if link}
-            <a href={link} onclick={() => analyticsCallback()}>
+            <a
+                href={link}
+                {...profileAttributes(profile)}
+                onclick={() => analyticsCallback()}
+            >
                 <h2 {title}>{title}</h2>
             </a>
         {:else}

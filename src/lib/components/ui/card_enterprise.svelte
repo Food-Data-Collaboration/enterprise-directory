@@ -13,6 +13,7 @@
     title={enterprise.name}
     image={enterprise.images[0]}
     link={resolve("/enterprises/[id]", { id: enterprise.profileId })}
+    profile={{ kind: "enterprise", id: enterprise.profileId }}
     analyticsCallback={() =>
         analytics.track("enterprise_card_clicked", {
             enterpriseId: enterprise.id,

@@ -16,6 +16,7 @@
     title={product.name}
     image={product.image}
     {link}
+    profile={{ kind: "product", id: product.profileId }}
     {landscape}
     analyticsCallback={() =>
         analytics.track("product_card_clicked", {

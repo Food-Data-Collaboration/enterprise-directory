@@ -23,6 +23,7 @@ export class DirectoryState {
     enterprises = $state<Enterprise[]>([]);
     products = $state<Product[]>([]);
     selectedEnterprise = $state<Enterprise | null>(null);
+    selectedProduct = $state<Product | null>(null);
     isLoadingEnterprises = $state(true);
     hasFetchedEnterprises = $state(false);
     showFilters = $state(false);

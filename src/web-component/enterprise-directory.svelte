@@ -10,7 +10,10 @@
         shadow: "open",
         props: {
             displayMode: { attribute: "display-mode", type: "String" },
-            displayModeMobile: { attribute: "display-mode-mobile", type: "String" },
+            displayModeMobile: {
+                attribute: "display-mode-mobile",
+                type: "String",
+            },
         },
     }}
 />
@@ -24,10 +27,11 @@
     import { onMount } from "svelte";
     import DirectoryLayout from "$lib/components/directory_layout.svelte";
     import Profile from "$lib/components/profile_enterprise.svelte";
+    import ProfileProduct from "$lib/components/profile_product.svelte";
+    import { profileFromClick } from "$lib/models/profile_link";
     import { installFont, shadowStyles } from "./styles.web-component";
     import { enterpriseSource } from "$lib/data";
 
-    // Attributes override DISPLAY_MODE / DISPLAY_MODE_MOBILE from the build env.
     let {
         displayMode,
         displayModeMobile,
@@ -40,23 +44,28 @@
         userState.configureDisplay(displayMode, displayModeMobile);
     });
 
-    const ENTERPRISE_PATH = /^\/organizations\/(.+)$/;
-
     let layout: HTMLDivElement;
 
+    // Profile links route in the app; here they open the profile over the component.
     function openProfile(event: MouseEvent) {
-        const target = event.target as Element | null;
-        const href = target?.closest("a[href]")?.getAttribute("href");
-        const profileId = href?.match(ENTERPRISE_PATH)?.[1];
-        if (!profileId) return;
+        const profile = profileFromClick(event);
+        if (!profile) return;
 
-        const enterprise = userState.enterprises.find(
-            (candidate) => candidate.profileId === profileId,
-        );
-        if (!enterprise) return;
-
-        event.preventDefault();
-        userState.selectedEnterprise = enterprise;
+        if (profile.kind === "enterprise") {
+            const enterprise = userState.enterprises.find(
+                (candidate) => candidate.profileId === profile.id,
+            );
+            if (!enterprise) return;
+            event.preventDefault();
+            userState.selectedEnterprise = enterprise;
+        } else {
+            const product = userState.products.find(
+                (candidate) => candidate.profileId === profile.id,
+            );
+            if (!product) return;
+            event.preventDefault();
+            userState.selectedProduct = product;
+        }
     }
 
     onMount(() => {
@@ -87,6 +96,13 @@
         <Profile
             enterprise={userState.selectedEnterprise}
             onback={() => (userState.selectedEnterprise = null)}
+        />
+    {/if}
+    <!-- After the enterprise overlay, so a product opened from it stacks on top. -->
+    {#if userState.selectedProduct}
+        <ProfileProduct
+            product={userState.selectedProduct}
+            onback={() => (userState.selectedProduct = null)}
         />
     {/if}
     <DirectoryLayout />
