@@ -1,4 +1,5 @@
 export const publicEnv = {
+	CLIENT_NAME: { required: true },
 	DATA_HOST: { required: true },
 	MAP_CENTRE_LNG: { required: true },
 	MAP_CENTRE_LAT: { required: true },

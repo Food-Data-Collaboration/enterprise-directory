@@ -23,7 +23,7 @@
     import {
         DirectoryState,
         setDirectoryState,
-    } from "$lib/models/state.svelte";
+    } from "$lib/models/directory_state.svelte";
     import { onMount } from "svelte";
     import DirectoryLayout from "$lib/components/directory_layout.svelte";
     import Profile from "$lib/components/profile_enterprise.svelte";

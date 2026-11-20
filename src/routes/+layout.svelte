@@ -6,7 +6,7 @@
 	import {
 		DirectoryState,
 		setDirectoryState,
-	} from "$lib/models/state.svelte";
+	} from "$lib/models/directory_state.svelte.js";
 
 	let { data, children } = $props();
 

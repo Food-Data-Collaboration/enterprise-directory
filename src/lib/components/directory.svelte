@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { getDirectoryState } from "$lib/models/state.svelte";
+    import { getDirectoryState } from "$lib/models/directory_state.svelte";
     import CardEnterprise from "./ui/card_enterprise.svelte";
     import CardProduct from "./ui/card_product.svelte";
 
@@ -23,35 +23,50 @@
     class:hidden-mobile={hidden.mobile}
     class:sidebar={userState.showFilters}
 >
-    <div
-        class="list"
-        class:inactive-desktop={views.desktop.visibleTab != "Directory"}
-        class:inactive-mobile={views.mobile.visibleTab != "Directory"}
-    >
-        {#each userState.enterprises as enterprise (enterprise.id)}
-            <CardEnterprise {enterprise} />
-        {/each}
-    </div>
-    {#if productsVisited}
+    <h2 id="directory-heading">Local Producers</h2>
+
+    <section>
         <div
             class="list"
-            class:inactive-desktop={views.desktop.visibleTab != "Product"}
-            class:inactive-mobile={views.mobile.visibleTab != "Product"}
+            class:inactive-desktop={views.desktop.visibleTab != "Directory"}
+            class:inactive-mobile={views.mobile.visibleTab != "Directory"}
         >
-            {#each userState.products as product (`${product.enterpriseId}:${product.id}`)}
-                <CardProduct
-                    {product}
-                    link={resolve("/products/[id]", {
-                        id: product.profileId,
-                    })}
-                />
+            {#each userState.enterprises as enterprise (enterprise.id)}
+                <CardEnterprise {enterprise} />
             {/each}
         </div>
-    {/if}
+        {#if productsVisited}
+            <div
+                class="list"
+                class:inactive-desktop={views.desktop.visibleTab != "Product"}
+                class:inactive-mobile={views.mobile.visibleTab != "Product"}
+            >
+                {#each userState.products as product (`${product.enterpriseId}:${product.id}`)}
+                    <CardProduct
+                        {product}
+                        link={resolve("/products/[id]", {
+                            id: product.profileId,
+                        })}
+                    />
+                {/each}
+            </div>
+        {/if}
+    </section>
 </article>
 
 <style lang="scss">
     article {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: $gap-large;
+    }
+
+    #directory-heading {
+        scroll-margin-top: 125px;
+    }
+
+    section {
         display: grid;
         gap: $gap-large;
         grid-template-columns: 1fr;
@@ -59,6 +74,7 @@
         max-height: auto;
         z-index: 0;
         opacity: 1;
+        margin: $gap;
 
         @include responsive-class(hidden) {
             max-height: 0;
@@ -94,12 +110,14 @@
                 grid-template-columns: 1fr 1fr;
             }
         }
+
         @include from($breakpoint-xlarge) {
             grid-template-columns: 1fr 1fr 1fr 1fr;
             &.sidebar {
                 grid-template-columns: 1fr 1fr 1fr;
             }
         }
+
         @include from($breakpoint-xxlarge) {
             grid-template-columns: 1fr 1fr 1fr 1fr 1fr;
             &.sidebar {

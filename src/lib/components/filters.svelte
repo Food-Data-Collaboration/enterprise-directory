@@ -2,27 +2,31 @@
     import { FilterState } from "$lib/models/filter_state.svelte";
     import { ArrowRight, X } from "@lucide/svelte";
     import ButtonCheckbox from "./ui/button_checkbox.svelte";
-    import { getDirectoryState } from "$lib/models/state.svelte";
     import { analytics } from "$lib/analytics";
 
+    import { getDirectoryState } from "$lib/models/directory_state.svelte";
     const userState = getDirectoryState();
 
     let filters: FilterState = new FilterState();
-    let productCategories: { name: string; value: string }[] = [
+    let categories: { name: string; value: string }[] = [
         { name: "Fruit & Veg", value: "1" },
         { name: "Meat", value: "2" },
     ];
-
-    let producerCertifications: { name: string; value: string }[] = [
-        { name: "Soil Association Organic", value: "1" },
-        { name: "OF&G Certified Organic", value: "2" },
-        { name: "Community Supported Agriculture", value: "3" },
-        { name: "1Soil Association Organic", value: "11" },
-        { name: "1OF&G Certified Organic", value: "12" },
-        { name: "1Community Supported Agriculture", value: "13" },
-        { name: "2Soil Association Organic", value: "21" },
-        { name: "2OF&G Certified Organic", value: "22" },
-        { name: "2Community Supported Agriculture", value: "23" },
+    let services: { name: string; value: string }[] = [
+        { name: "Fruit & Veg", value: "1" },
+        { name: "Meat", value: "2" },
+    ];
+    let howtobuys: { name: string; value: string }[] = [
+        { name: "Fruit & Veg", value: "1" },
+        { name: "Meat", value: "2" },
+    ];
+    let deliveries: { name: string; value: string }[] = [
+        { name: "Fruit & Veg", value: "1" },
+        { name: "Meat", value: "2" },
+    ];
+    let certifications: { name: string; value: string }[] = [
+        { name: "Fruit & Veg", value: "1" },
+        { name: "Meat", value: "2" },
     ];
 
     function clearFilters() {
@@ -39,7 +43,7 @@
                 class="btn"
                 onclick={() => (userState.showFilters = !userState.showFilters)}
             >
-                <X />
+                <X size="32" />
             </button>
             <h2>Filter</h2>
             <button id="clear-filters" class="btn" onclick={clearFilters}>
@@ -49,75 +53,100 @@
     </header>
 
     <div id="filter-grid">
-        <details id="postcode" name="filter-group">
+        <details id="categories" name="filter-group">
             <summary>
-                <h3>Location</h3>
-                <span><ArrowRight /></span>
-            </summary>
-            <div>
-                <input type="text" bind:value={filters.postcode} />
-                <label for="delivery">
-                    <input
-                        type="checkbox"
-                        id="delivery"
-                        name="delivery"
-                        bind:checked={filters.delivery}
-                    />
-                    Home delivery
-                </label>
-                <label for="collection">
-                    <input
-                        type="checkbox"
-                        id="collection"
-                        name="collection"
-                        bind:checked={filters.collection}
-                    />
-                    Local collection
-                </label>
-                <div>
-                    <div>Within <b>{filters.radius} miles</b></div>
-                    <input
-                        type="range"
-                        id="radius"
-                        name="radius"
-                        min="1"
-                        max="50"
-                        bind:value={filters.radius}
-                    />
-                </div>
-            </div>
-        </details>
-        <details id="categories" name="filter-group2">
-            <summary>
-                <h3>Products</h3>
+                <p>Category</p>
+                {userState.filters.categories.length} selected
                 <span><ArrowRight /></span>
             </summary>
             <div class="toggles">
-                {#each productCategories as category (category.name)}
+                {#each categories as category (category.name)}
                     <ButtonCheckbox
-                        id={category.name}
-                        name="product-category"
+                        id={"c1" + category.name}
+                        name={"c1" + category.name}
                         value={category.value}
                         label={category.name}
-                        binding={filters.categories}
+                        bind:binding={userState.filters.categories}
                     />
                 {/each}
             </div>
         </details>
-        <details id="certifications" name="filter-group3">
+        <details id="services" name="filter-group">
             <summary>
-                <h3>Certification</h3>
+                <p>Services</p>
+                {userState.filters.services.length} selected
+                <span><ArrowRight /></span>
+            </summary>
+            <div class="toggles">
+                {#each services as service (service.name)}
+                    <ButtonCheckbox
+                        id={"s1" + service.name}
+                        name={"s1" + service.name}
+                        value={service.value}
+                        label={service.name}
+                        bind:binding={userState.filters.services}
+                    />
+                {/each}
+            </div>
+        </details>
+        <details id="howtobuy" name="filter-group">
+            <summary>
+                <p>How to buy</p>
+                {userState.filters.howtobuy.length} selected
                 <span><ArrowRight /></span>
             </summary>
             <div>
-                {#each producerCertifications as certifications (certifications.name)}
+                {#each howtobuys as howtobuy (howtobuy.name)}
+                    <label for={howtobuy.name}>
+                        <input
+                            type="checkbox"
+                            id={howtobuy.name}
+                            name="howtobuy"
+                            value={howtobuy.value}
+                            bind:group={userState.filters.howtobuy}
+                        />
+                        {howtobuy.name}
+                    </label>
+                {/each}
+            </div>
+        </details>
+
+        <details id="deliveries" name="filter-group">
+            <summary>
+                <p>Delivery & collection</p>
+                {userState.filters.delivery.length} selected
+                <span><ArrowRight /></span>
+            </summary>
+            <div>
+                {#each deliveries as delivery (delivery.name)}
+                    <label for={delivery.name}>
+                        <input
+                            type="checkbox"
+                            id={delivery.name}
+                            name="delivery"
+                            value={delivery.value}
+                            bind:group={userState.filters.delivery}
+                        />
+                        {delivery.name}
+                    </label>
+                {/each}
+            </div>
+        </details>
+        <details id="certifications" name="filter-group">
+            <summary>
+                <p>Certification</p>
+                {userState.filters.certifications.length} selected
+                <span><ArrowRight /></span>
+            </summary>
+            <div>
+                {#each certifications as certifications (certifications.name)}
                     <label for={certifications.name}>
                         <input
                             type="checkbox"
                             id={certifications.name}
                             name="certifications"
                             value={certifications.value}
-                            bind:group={filters.certifications}
+                            bind:group={userState.filters.certifications}
                         />
                         {certifications.name}
                     </label>
@@ -137,13 +166,13 @@
         overflow: auto;
         padding: 24px;
         width: calc($sidebar-width-large + $gap);
-        background-color: $white;
-        color: $black;
-        border-radius: $radius-small;
+        background-color: $black;
+        color: $white;
+        border-radius: none;
         box-shadow: $drop-shadow;
 
-        @include from($breakpoint-small) {
-            padding: 24px;
+        @include from($breakpoint-medium) {
+            border-radius: $radius-small;
         }
 
         #filter-grid {
@@ -156,7 +185,7 @@
     details {
         display: flex;
         flex-direction: column;
-        border-bottom: 1px solid #cac4d0;
+        border-bottom: 1px solid $white;
         overflow: hidden;
         padding: $gap;
         gap: 0;
@@ -174,7 +203,7 @@
             flex-direction: column;
         }
 
-        h3 {
+        p {
             font-weight: 400;
         }
 
@@ -185,6 +214,10 @@
             display: flex;
             justify-content: space-between;
             align-items: center;
+        }
+
+        summary ~ div {
+            gap: $gap-xsmall;
         }
 
         &[open] {
@@ -202,7 +235,7 @@
     }
 
     button {
-        color: $black;
+        color: $white;
         background-color: $transparent;
         border: none;
 
@@ -221,6 +254,10 @@
             display: inline-flex;
             flex-direction: row;
             justify-content: space-between;
+
+            @include from($breakpoint-medium) {
+                display: none;
+            }
         }
     }
 

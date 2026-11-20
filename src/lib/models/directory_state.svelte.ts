@@ -21,13 +21,15 @@ const PRODUCTS_ENABLED = ENABLE_PRODUCTS === "true";
 
 export class DirectoryState {
     enterprises = $state<Enterprise[]>([]);
+    matchedEnterprises = $derived<Enterprise[]>(this.enterprises);
     products = $state<Product[]>([]);
     selectedEnterprise = $state<Enterprise | null>(null);
     selectedProduct = $state<Product | null>(null);
     isLoadingEnterprises = $state(true);
     hasFetchedEnterprises = $state(false);
     showFilters = $state(false);
-    filters = $state(new FilterState());
+    filters = new FilterState();
+    activeFilters: number = $derived(this.filters.categories.length + this.filters.services.length + this.filters.howtobuy.length + this.filters.delivery.length + this.filters.certifications.length);
     activeTab = $state<Tabs>("Map");
     mapView: MapView | null = null;
 
@@ -76,7 +78,7 @@ export class DirectoryState {
         };
     }
 
-    init(promise: Promise<Enterprise[]>, cached: Enterprise[] | null = null) {
+    init(enterprisesPromise: Promise<Enterprise[]>, cached: Enterprise[] | null = null) {
         if (cached?.length) {
             this.enterprises = cached;
             this.products = cached.flatMap((e) => e.products);
@@ -84,7 +86,7 @@ export class DirectoryState {
 
         this.isLoadingEnterprises = !cached?.length;
 
-        promise
+        enterprisesPromise
             .then((enterprises) => {
                 this.enterprises = enterprises;
                 this.products = enterprises.flatMap((e) => e.products);

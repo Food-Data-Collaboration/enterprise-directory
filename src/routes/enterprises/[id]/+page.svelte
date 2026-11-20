@@ -1,6 +1,6 @@
 <script lang="ts">
     import ProfileEnterprise from "$lib/components/profile_enterprise.svelte";
-    import { getDirectoryState } from "$lib/models/state.svelte";
+    import { getDirectoryState } from "$lib/models/directory_state.svelte";
     import { page } from "$app/state";
     import ProfilePlaceholder from "$lib/components/profile_placeholder.svelte";
 
@@ -11,7 +11,11 @@
 </script>
 
 <svelte:head>
-    <title>{enterprise ? `${enterprise.name} · Enterprise Directory` : "Enterprise Directory"}</title>
+    <title
+        >{enterprise
+            ? `${enterprise.name} · Enterprise Directory`
+            : "Enterprise Directory"}</title
+    >
     <meta
         name="description"
         content={enterprise?.description.slice(0, 160) ||

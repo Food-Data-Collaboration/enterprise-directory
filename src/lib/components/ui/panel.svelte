@@ -30,6 +30,9 @@
         border: 1px solid $light-grey;
         padding: $gap;
         border-radius: $radius-small;
+        display: flex;
+        gap: $gap;
+        flex-direction: column;
 
         .header {
             display: flex;

@@ -1,17 +1,17 @@
 export class FilterState {
-    postcode: string | null = $state(null);
-    delivery: boolean = $state(false);
-    collection: boolean = $state(false);
-    radius: number = $state(25);
+    location: string | null = $state(null);
     categories: string[] = $state([]);
+    services: string[] = $state([]);
+    howtobuy: string[] = $state([]);
+    delivery: string[] = $state([]);
     certifications: string[] = $state([]);
 
     public reset() {
-        this.postcode = null;
-        this.delivery = false;
-        this.collection = false;
-        this.radius = 25;
+        this.location = null;
         this.categories = [];
+        this.services = [];
+        this.howtobuy = [];
+        this.delivery = [];
         this.certifications = [];
     }
 }

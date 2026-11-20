@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { getDirectoryState } from "$lib/models/state.svelte";
+    import { getDirectoryState } from "$lib/models/directory_state.svelte";
     import { Grip, MapPin } from "@lucide/svelte";
     import { analytics } from "$lib/analytics";
     import type { Tabs } from "$lib/models/tabs";

@@ -11,6 +11,10 @@ const optionalString = {
 };
 
 export const variables = defineEnvVars({
+    CLIENT_NAME: {
+        public: true,
+        static: true
+    },
     DATA_HOST: {
         public: true,
         static: true

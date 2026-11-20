@@ -1,10 +1,10 @@
 <script lang="ts">
     import type { Enterprise } from "$lib/models/enterprise";
     import { resolve } from "$app/paths";
-    import { MapPin } from "@lucide/svelte";
     import Card from "$lib/components/ui/card.svelte";
     import Tag from "$lib/components/ui/tag.svelte";
     import { analytics } from "$lib/analytics";
+    import Location from "$lib/components/ui/text_location.svelte";
 
     let { enterprise }: { enterprise: Enterprise } = $props();
 </script>
@@ -20,12 +20,7 @@
             action: "Open enterprise profile",
         })}
 >
-    <div style="display:flex; gap: 8px;">
-        <MapPin />
-        <p class="card-location">
-            {enterprise.addresses[0]?.formatted}
-        </p>
-    </div>
+    <Location location={enterprise.addresses[0]?.formatted} />
     <div id="tags">
         {#each enterprise.categories as tag (tag)}
             <Tag text={tag} />

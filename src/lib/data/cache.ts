@@ -2,7 +2,6 @@ import { MAPPING, type OrganizationData } from "./ld/mapping";
 
 const PREFIX = "enterprise-directory:organizations:";
 
-// FNV-1a (32-bit). Not cryptographic, just a stable short fingerprint.
 function fnv1a(input: string): string {
     let hash = 0x811c9dc5;
     for (let i = 0; i < input.length; i++) {
@@ -16,7 +15,6 @@ export function schemaVersion(schema: object): string {
     return fnv1a(JSON.stringify(schema));
 }
 
-// Derived from the mapping, so any change to what is read invalidates old entries.
 const VERSION = schemaVersion(MAPPING);
 
 interface CacheEntry {
@@ -25,8 +23,6 @@ interface CacheEntry {
     organizations: OrganizationData[];
 }
 
-// localStorage can be missing (SSR) or throw (privacy modes, sandboxed
-// iframes, quota). The cache is an optimisation, so every failure is a miss.
 function storage(): Storage | null {
     try {
         return typeof localStorage === "undefined" ? null : localStorage;
@@ -35,7 +31,6 @@ function storage(): Storage | null {
     }
 }
 
-// Drop entries written under any other schema version (all hosts).
 function removeStaleVersions(store: Storage): void {
     const current = `${PREFIX}${VERSION}:`;
     const stale: string[] = [];
@@ -77,7 +72,7 @@ export function createOrganizationCache(key: string) {
                 const entry: CacheEntry = { version: VERSION, savedAt: Date.now(), organizations };
                 store.setItem(storageKey, JSON.stringify(entry));
             } catch {
-                // Quota exceeded or storage unavailable: skip caching.
+                console.error("Enterprises not stored locally: localStorage is unavailable ")
             }
         },
     };

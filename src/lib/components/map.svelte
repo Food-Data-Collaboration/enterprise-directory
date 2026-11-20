@@ -1,8 +1,8 @@
 <script lang="ts">
     import { mount, onMount, unmount, type Component } from "svelte";
-    import MapMarker from "./ui/map_pin.svelte";
-    import { getDirectoryState } from "$lib/models/state.svelte";
-    import { MapPin } from "@lucide/svelte";
+    import MapMarker from "./ui/map_marker.svelte";
+    import { getDirectoryState } from "$lib/models/directory_state.svelte";
+    import { List, MapPin } from "@lucide/svelte";
     import CardEnterprise from "./ui/card_enterprise.svelte";
     import * as env from "$app/env/public";
     import { parseMapConfig } from "$lib/map/config";
@@ -41,7 +41,6 @@
         cluster: (count) => render("span", MapMarker, { count }),
     };
 
-    // The map library stays out of the page chunk and loads on demand.
     let mapModule: Promise<typeof EnterpriseMap> | null = null;
     const loadMap = () =>
         (mapModule ??= import("$lib/map/enterprise_map").then(
@@ -49,7 +48,6 @@
         ));
 
     onMount(() => {
-        // Fetch the code in the background so the first switch to the map is quick.
         whenIdle(() => void loadMap());
 
         return () => {
@@ -59,7 +57,6 @@
         };
     });
 
-    // Create the map the first time it is shown, not while it sits behind a tab.
     $effect(() => {
         if (map || !userState.current.mapVisible) return;
 
@@ -94,23 +91,31 @@
     class:stack-desktop={stacked.desktop}
     class:stack-mobile={stacked.mobile}
 >
-    <div
-        id="map"
-        bind:this={container}
-        class:invisible={isLoading}
-    ></div>
+    <div id="map" bind:this={container} class:invisible={isLoading}></div>
     {#if isLoading}
         <div class="loading">
             <MapPin />
             Loading map...
         </div>
     {/if}
+    <button
+        onclick={() => {
+            const overlay = document.getElementById("directory-heading");
+            if (overlay)
+                overlay.scrollIntoView({
+                    behavior: "smooth",
+                    block: "start",
+                });
+        }}><List size="24" /> List view</button
+    >
 </article>
 
 <style lang="scss">
     article {
         position: relative;
         display: flex;
+        flex-direction: column;
+        align-items: center;
         flex: 1;
         width: 100%;
         z-index: 0;
@@ -131,6 +136,7 @@
         }
 
         #map {
+            flex: 1;
             position: fixed;
             inset: 0;
             z-index: 0;
@@ -143,6 +149,22 @@
 
             @include from($breakpoint-medium) {
                 inset: 0 0 0 (-$gap);
+            }
+        }
+
+        button {
+            display: flex;
+            position: absolute;
+            bottom: $gap-small;
+            gap: $gap-small;
+            background-color: $black;
+            color: $white;
+            padding: $gap;
+            border-radius: $radius-large;
+            border: none;
+
+            @include from($breakpoint-medium) {
+                display: none;
             }
         }
 

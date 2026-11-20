@@ -1,6 +1,6 @@
 <script lang="ts">
     import ProfileProduct from "$lib/components/profile_product.svelte";
-    import { getDirectoryState } from "$lib/models/state.svelte";
+    import { getDirectoryState } from "$lib/models/directory_state.svelte";
     import { page } from "$app/state";
     import ProfilePlaceholder from "$lib/components/profile_placeholder.svelte";
 
@@ -11,7 +11,11 @@
 </script>
 
 <svelte:head>
-    <title>{product ? `${product.name} · Enterprise Directory` : "Enterprise Directory"}</title>
+    <title
+        >{product
+            ? `${product.name} · Enterprise Directory`
+            : "Enterprise Directory"}</title
+    >
     <meta
         name="description"
         content={product?.description.slice(0, 160) ||

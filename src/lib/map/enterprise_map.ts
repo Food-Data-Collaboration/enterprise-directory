@@ -23,7 +23,6 @@ export interface MapView {
 }
 
 export interface EnterpriseMapOptions {
-    /** Called once the first tiles have loaded (or failed to), to reveal the map. */
     onIdle?: () => void;
     initialView?: MapView;
     onViewChange?: (view: MapView) => void;
@@ -37,7 +36,6 @@ interface PlacedMarker {
 const toLatLng = ({ lng, lat }: LngLat): L.LatLngTuple => [lat, lng];
 
 const IS_MAC = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.userAgent);
-/** A ctrl/⌘ + wheel delta of this many pixels zooms one level (a mouse notch is ~100). */
 const WHEEL_PIXELS_PER_ZOOM = 100;
 
 export class EnterpriseMap {
@@ -52,7 +50,6 @@ export class EnterpriseMap {
     #cooperative = false;
     #wheelDelta = 0;
     #hintTimer: ReturnType<typeof setTimeout> | undefined;
-    // Leaflet only tracks window resizes; layout changes resize the container alone.
     readonly #resizeObserver = new ResizeObserver(() => this.#map.invalidateSize());
 
     constructor(
@@ -70,8 +67,6 @@ export class EnterpriseMap {
         });
 
         this.#map = L.map(container, {
-            // Raster tiles render crisply, and without seams between them, only at whole
-            // zoom levels, so a fractional minimum (e.g. MAP_ZOOM_MIN=4.5) rounds up.
             minZoom: config.minZoom === undefined ? undefined : Math.ceil(config.minZoom),
             maxZoom: config.maxZoom ?? config.tiles.maxZoom,
             zoomSnap: 1,
@@ -98,15 +93,10 @@ export class EnterpriseMap {
                 onIdle();
             };
             tiles.once("load", reveal);
-            // Tiles can fail (offline, blocked); show the map and markers regardless.
             setTimeout(reveal, 5000);
         }
         tiles.addTo(this.#map);
 
-        // Frame the configured bounds and limit panning to them. Whole zoom levels can't
-        // fit the box exactly, so use the nearest one to the exact fit: at most a sliver
-        // of the box starts off-screen (and can be panned to), rather than always
-        // rounding down and showing far more than it.
         if (config.bounds) {
             const bounds = L.latLngBounds(config.bounds.map(toLatLng));
             this.#map.setView(bounds.getCenter(), Math.round(this.#exactBoundsZoom(bounds)), {
@@ -153,10 +143,6 @@ export class EnterpriseMap {
         this.#map.setView(toLatLng(this.#config.centre), this.#map.getZoom(), { animate: false });
     }
 
-    /**
-     * For maps embedded in a scrolling page: one finger (touch) and a plain wheel scroll
-     * the page; two fingers pan and pinch, ctrl/⌘ + wheel zooms. Mouse dragging stays.
-     */
     setCooperativeGestures(enabled: boolean): void {
         if (enabled === this.#cooperative) return;
         this.#cooperative = enabled;
@@ -185,7 +171,6 @@ export class EnterpriseMap {
         this.#hint.remove();
     }
 
-    /** The fractional zoom that exactly fits `bounds`; getBoundsZoom snaps unless zoomSnap is 0. */
     #exactBoundsZoom(bounds: L.LatLngBounds): number {
         const { zoomSnap } = this.#map.options;
         this.#map.options.zoomSnap = 0;
@@ -203,8 +188,6 @@ export class EnterpriseMap {
         }
 
         event.preventDefault();
-        // Trackpad pinches arrive as many small ctrl+wheel events; accumulate them
-        // until they add up to a whole zoom step.
         this.#wheelDelta += event.deltaY;
         const levels = -this.#wheelDelta / WHEEL_PIXELS_PER_ZOOM;
         const snap = this.#map.options.zoomSnap ?? 1;

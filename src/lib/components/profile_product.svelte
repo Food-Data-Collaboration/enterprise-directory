@@ -3,7 +3,7 @@
     import { resolve } from "$app/paths";
     import Carousel from "./ui/carousel.svelte";
     import type { Product } from "$lib/models/product";
-    import { getDirectoryState } from "$lib/models/state.svelte";
+    import { getDirectoryState } from "$lib/models/directory_state.svelte";
 
     let { product, onback }: { product: Product; onback?: () => void } =
         $props();

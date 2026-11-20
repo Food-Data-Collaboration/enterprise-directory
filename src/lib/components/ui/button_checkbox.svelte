@@ -4,7 +4,7 @@
         name,
         value,
         label,
-        binding = $bindable(),
+        binding = $bindable([]),
     }: {
         id: string;
         name: string;
@@ -12,9 +12,30 @@
         label: string;
         binding: string[];
     } = $props();
+
+    let isChecked = $derived(binding.includes(value.toString()));
+
+    function handleChange(event: Event) {
+        const target = event.currentTarget as HTMLInputElement;
+
+        if (target.checked) {
+            if (!binding.includes(value.toString())) {
+                binding = [...binding, value.toString()];
+            }
+        } else {
+            binding = binding.filter((item) => item !== value);
+        }
+    }
 </script>
 
-<input type="checkbox" {id} {name} {value} bind:group={binding} />
+<input
+    type="checkbox"
+    {id}
+    {name}
+    {value}
+    checked={isChecked}
+    onchange={handleChange}
+/>
 <label for={id}>{label} </label>
 
 <style lang="scss">
