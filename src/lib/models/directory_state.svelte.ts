@@ -7,6 +7,7 @@ import type { Tabs } from "./tabs";
 import { analytics } from "$lib/analytics";
 import type { Product } from "./product";
 import type { MapView } from "$lib/map/enterprise_map";
+import type { GeoSearchResult } from "$lib/map/geosearch";
 import { DISPLAY_MODE, DISPLAY_MODE_MOBILE, ENABLE_PRODUCTS } from "$app/env/public";
 import {
     DEFAULT_DISPLAY_MODE,
@@ -32,6 +33,8 @@ export class DirectoryState {
     activeFilters: number = $derived(this.filters.categories.length + this.filters.services.length + this.filters.howtobuy.length + this.filters.delivery.length + this.filters.certifications.length);
     activeTab = $state<Tabs>("Map");
     mapView: MapView | null = null;
+    /** The place picked in the header's location search; the map flies to it. */
+    mapFocus = $state.raw<GeoSearchResult | null>(null);
 
     displayMode = $state<DisplayMode>(DEFAULT_DISPLAY_MODE);
     displayModeMobile = $state<DisplayMode>(DEFAULT_DISPLAY_MODE);

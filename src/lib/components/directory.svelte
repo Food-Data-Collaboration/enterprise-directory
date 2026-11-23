@@ -105,23 +105,23 @@
         }
 
         @include from($breakpoint-large) {
-            grid-template-columns: 1fr 1fr 1fr;
+            grid-template-columns: 1fr 1fr;
             &.sidebar {
-                grid-template-columns: 1fr 1fr;
+                grid-template-columns: 1fr;
             }
         }
 
         @include from($breakpoint-xlarge) {
-            grid-template-columns: 1fr 1fr 1fr 1fr;
+            grid-template-columns: 1fr 1fr 1fr;
             &.sidebar {
-                grid-template-columns: 1fr 1fr 1fr;
+                grid-template-columns: 1fr;
             }
         }
 
         @include from($breakpoint-xxlarge) {
-            grid-template-columns: 1fr 1fr 1fr 1fr 1fr;
+            grid-template-columns: 1fr 1fr 1fr 1fr;
             &.sidebar {
-                grid-template-columns: 1fr 1fr 1fr 1fr;
+                grid-template-columns: 1fr 1fr 1fr;
             }
         }
     }

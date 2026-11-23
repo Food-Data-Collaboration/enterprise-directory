@@ -56,8 +56,12 @@
         <details id="categories" name="filter-group">
             <summary>
                 <p>Category</p>
-                {userState.filters.categories.length} selected
-                <span><ArrowRight /></span>
+                <div>
+                    {#if userState.filters.categories.length > 0}
+                        {userState.filters.categories.length} selected
+                    {/if}
+                    <span><ArrowRight /></span>
+                </div>
             </summary>
             <div class="toggles">
                 {#each categories as category (category.name)}
@@ -74,8 +78,12 @@
         <details id="services" name="filter-group">
             <summary>
                 <p>Services</p>
-                {userState.filters.services.length} selected
-                <span><ArrowRight /></span>
+                <div>
+                    {#if userState.filters.services.length > 0}
+                        {userState.filters.services.length} selected
+                    {/if}
+                    <span><ArrowRight /></span>
+                </div>
             </summary>
             <div class="toggles">
                 {#each services as service (service.name)}
@@ -92,8 +100,12 @@
         <details id="howtobuy" name="filter-group">
             <summary>
                 <p>How to buy</p>
-                {userState.filters.howtobuy.length} selected
-                <span><ArrowRight /></span>
+                <div>
+                    {#if userState.filters.howtobuy.length > 0}
+                        {userState.filters.howtobuy.length} selected
+                    {/if}
+                    <span><ArrowRight /></span>
+                </div>
             </summary>
             <div>
                 {#each howtobuys as howtobuy (howtobuy.name)}
@@ -114,8 +126,12 @@
         <details id="deliveries" name="filter-group">
             <summary>
                 <p>Delivery & collection</p>
-                {userState.filters.delivery.length} selected
-                <span><ArrowRight /></span>
+                <div>
+                    {#if userState.filters.delivery.length > 0}
+                        {userState.filters.delivery.length} selected
+                    {/if}
+                    <span><ArrowRight /></span>
+                </div>
             </summary>
             <div>
                 {#each deliveries as delivery (delivery.name)}
@@ -135,8 +151,12 @@
         <details id="certifications" name="filter-group">
             <summary>
                 <p>Certification</p>
-                {userState.filters.certifications.length} selected
-                <span><ArrowRight /></span>
+                <div>
+                    {#if userState.filters.certifications.length > 0}
+                        {userState.filters.certifications.length} selected
+                    {/if}
+                    <span><ArrowRight /></span>
+                </div>
             </summary>
             <div>
                 {#each certifications as certifications (certifications.name)}
@@ -200,11 +220,22 @@
 
         div:not(.toggles) {
             display: flex;
-            flex-direction: column;
+            flex-direction: row;
+            gap: $gap;
+            color: $medium-gray;
+            font-weight: 400;
         }
 
         p {
             font-weight: 400;
+        }
+
+        label {
+            cursor: pointer;
+
+            input[type="checkbox"] {
+                cursor: pointer;
+            }
         }
 
         summary {
@@ -214,6 +245,11 @@
             display: flex;
             justify-content: space-between;
             align-items: center;
+
+            div {
+                display: flex;
+                flex-direction: row;
+            }
         }
 
         summary ~ div {

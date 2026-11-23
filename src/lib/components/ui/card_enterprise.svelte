@@ -57,8 +57,6 @@
         gap: $gap-xsmall;
         margin-top: $gap-xsmall;
         flex-wrap: nowrap;
-        overflow: auto;
-        z-index: 2;
         contain: inline-size;
     }
 </style>

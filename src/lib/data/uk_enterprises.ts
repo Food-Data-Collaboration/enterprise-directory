@@ -1,4 +1,4 @@
-import type { OrganizationData } from "$lib/data/ld/mapping";
+import { emptyGraph, type GraphData } from "$lib/data/ld/mapping";
 
 const BASE = "https://demo.enterprise-directory.invalid/organizations";
 
@@ -258,41 +258,64 @@ const records = [
     }
 ] satisfies DemoRecord[];
 
-export interface DummyOrganization {
-    data: OrganizationData;
-    images: string[];
+function slugId(record: DemoRecord): string {
+    return `${BASE}/${record.slug}`;
 }
 
-function toDummyOrganization(record: DemoRecord): DummyOrganization {
-    const id = `${BASE}/${record.slug}`;
+/** The demo records as a graph: one organisation and one address each, nothing else. */
+export function ukEnterpriseGraph(): GraphData {
+    const graph = emptyGraph();
 
-    return {
-        data: {
+    for (const record of records) {
+        const id = slugId(record);
+        const addressId = `${id}/addresses/1`;
+
+        graph.addresses.push({
+            $id: addressId,
+            street: record.street,
+            city: record.city,
+            region: record.region,
+            postcode: record.postalCode,
+            country: "United Kingdom",
+            longitude: String(record.lng),
+            latitude: String(record.lat),
+        });
+
+        graph.organizations.push({
             $id: id,
             name: record.name,
             description: record.description,
+            longDescription: null,
             website: null,
             email: null,
             phone: null,
             logo: `https://picsum.photos/seed/${record.slug}-logo/96/96`,
-            addresses: [
-                {
-                    $id: `${id}/addresses/1`,
-                    street: record.street,
-                    city: record.city,
-                    region: record.region,
-                    postcode: record.postalCode,
-                    country: "United Kingdom",
-                    longitude: String(record.lng),
-                    latitude: String(record.lat)
-                }
-            ],
-            products: []
-        },
-        images: [1, 2, 3].map(
-            (index) => `https://picsum.photos/seed/${record.slug}-${index}/600/400`
-        )
-    };
+            logoUrl: null,
+            promoImage: null,
+            contactName: null,
+            vatNumber: null,
+            vatStatus: null,
+            addressIds: [addressId],
+            productIds: [],
+            catalogItemIds: [],
+            socialMediaIds: [],
+            organizationServiceIds: [],
+            shippingOptionIds: [],
+            templateSaleSessionIds: [],
+            coordinationIds: [],
+            affiliatedIds: [],
+            certificationIds: [],
+            customerCategoryIds: [],
+        });
+    }
+
+    return graph;
 }
 
-export const ukEnterprises: DummyOrganization[] = records.map(toDummyOrganization);
+/** Placeholder gallery images per organisation @id. */
+export const ukEnterpriseImages = new Map(
+    records.map((record) => [
+        slugId(record),
+        [1, 2, 3].map((index) => `https://picsum.photos/seed/${record.slug}-${index}/600/400`),
+    ]),
+);

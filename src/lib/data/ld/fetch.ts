@@ -1,12 +1,27 @@
-import { mapOrganizations, type OrganizationData } from "./mapping";
+import { mapGraph, type GraphData } from "./mapping";
 
 type Fetch = typeof globalThis.fetch;
 
-const CONTAINERS = {
-    organizations: "organizations",
-    addresses: "organization_addresses",
-    products: "supplied_products",
-} as const;
+/** Containers on the data host with records we map. Only organisations are required. */
+export const CONTAINERS = [
+    "organizations",
+    "organization_addresses",
+    "supplied_products",
+    "catalog_items",
+    "offers",
+    "services",
+    "organization_services",
+    "social_medias",
+    "physicalplaces",
+    "physicalplaceaddresss",
+    "salesessions",
+    "templatesalesessions",
+    "shippingoptions",
+    "coordinations",
+    "persons",
+] as const;
+
+const REQUIRED: readonly string[] = ["organizations"];
 
 async function fetchContainer(fetcher: Fetch, url: string): Promise<unknown> {
     const response = await fetcher(url, { headers: { Accept: "application/ld+json" } });
@@ -14,16 +29,20 @@ async function fetchContainer(fetcher: Fetch, url: string): Promise<unknown> {
     return response.json();
 }
 
-/** Fetch the three LDP containers in parallel and join them into organisations. */
-export async function fetchOrganizations(
-    dataHost: string,
-    fetcher: Fetch = globalThis.fetch,
-): Promise<OrganizationData[]> {
-    const [organizations, addresses, products] = await Promise.all(
-        [CONTAINERS.organizations, CONTAINERS.addresses, CONTAINERS.products].map((path) =>
-            fetchContainer(fetcher, `${dataHost}/${path}/`),
+/**
+ * Fetch every container in parallel and map them into one graph. A failing optional
+ * container is logged and treated as empty, so it can't take the directory down.
+ */
+export async function fetchGraph(dataHost: string, fetcher: Fetch = globalThis.fetch): Promise<GraphData> {
+    const containers = await Promise.all(
+        CONTAINERS.map((path) =>
+            fetchContainer(fetcher, `${dataHost}/${path}/`).catch((error: unknown) => {
+                if (REQUIRED.includes(path)) throw error;
+                console.warn(`Skipping /${path}/:`, error);
+                return null;
+            }),
         ),
     );
 
-    return mapOrganizations({ organizations, addresses, products });
+    return mapGraph(containers);
 }

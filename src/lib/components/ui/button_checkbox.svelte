@@ -57,6 +57,7 @@
             border-radius: 5px;
             cursor: pointer;
             line-height: 1rem;
+            user-select: none;
         }
 
         &:is(input:checked) {

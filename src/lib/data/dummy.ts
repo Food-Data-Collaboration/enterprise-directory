@@ -1,11 +1,17 @@
-import { Enterprise } from "$lib/models/enterprise";
-import { ukEnterprises } from "./uk_enterprises";
+import { Directory } from "$lib/models/directory";
+import type { Enterprise } from "$lib/models/enterprise";
+import { ukEnterpriseGraph, ukEnterpriseImages } from "./uk_enterprises";
 import type { EnterpriseSource } from ".";
 
 export class DummyEnterpriseSource implements EnterpriseSource {
-    fetchEnterprises(): Promise<Enterprise[]> {
-        return Promise.resolve(
-            ukEnterprises.map(({ data, images }) => Enterprise.fromData(data, images))
-        );
+    fetchDirectory(): Promise<Directory> {
+        const directory = Directory.fromData(ukEnterpriseGraph());
+        for (const enterprise of directory.enterprises)
+            enterprise.images = ukEnterpriseImages.get(enterprise.id) ?? [];
+        return Promise.resolve(directory);
+    }
+
+    async fetchEnterprises(): Promise<Enterprise[]> {
+        return (await this.fetchDirectory()).enterprises;
     }
 }

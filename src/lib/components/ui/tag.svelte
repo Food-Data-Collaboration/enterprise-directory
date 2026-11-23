@@ -6,12 +6,12 @@
 
 <style lang="scss">
     span {
-        background-color: $black;
+        background-color: $whitesmoke;
+        border: 1px solid $black;
         border-radius: 8px;
         padding: $gap-xsmall;
-        color: $white;
+        color: $black;
         line-height: $text-body;
-        height: 32px;
         user-select: none;
     }
 </style>

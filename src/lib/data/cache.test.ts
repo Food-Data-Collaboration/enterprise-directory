@@ -1,21 +1,13 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createOrganizationCache, schemaVersion } from "./cache";
-import { MAPPING, type OrganizationData } from "./ld/mapping";
+import { createGraphCache, schemaVersion } from "./cache";
+import { mapGraph, MAPPING } from "./ld/mapping";
+import { sioldata } from "./ld/__fixtures__/sioldata";
 
-const PREFIX = "enterprise-directory:organizations:";
+const PREFIX = "enterprise-directory:graph:";
+const LEGACY_PREFIX = "enterprise-directory:organizations:";
 const CURRENT = schemaVersion(MAPPING);
 
-const organization: OrganizationData = {
-    $id: "https://data.test/organizations/6/",
-    name: "Blackdown Hills Orchard",
-    description: null,
-    email: "test@email.com",
-    phone: "+11 2222 3333",
-    website: "test.site.com",
-    logo: null,
-    addresses: [],
-    products: [],
-};
+const graph = mapGraph(Object.values(sioldata()));
 
 function memoryStorage(): Storage {
     const items = new Map<string, string>();
@@ -35,33 +27,31 @@ describe("schemaVersion", () => {
     });
 
     it("changes when a field is added", () => {
-        const changed = {
-            ...MAPPING,
-            organization: { ...MAPPING.organization, vatNumber: "dfc-b:VATnumber" },
-        };
+        const changed = structuredClone(MAPPING) as { records: { offers: { text?: Record<string, string> } } };
+        changed.records.offers.text = { sku: "dfc-b:sku" };
         expect(schemaVersion(changed)).not.toBe(CURRENT);
     });
 
     it("changes when a nested term changes", () => {
-        const changed = structuredClone(MAPPING) as { address: Record<string, string> };
-        changed.address.city = "dfc-b:hasCity";
+        const changed = structuredClone(MAPPING) as { records: { addresses: { text: Record<string, string> } } };
+        changed.records.addresses.text.city = "dfc-b:hasCity";
         expect(schemaVersion(changed)).not.toBe(CURRENT);
     });
 });
 
-describe("createOrganizationCache", () => {
+describe("createGraphCache", () => {
     afterEach(() => vi.unstubAllGlobals());
 
     it("returns null when localStorage is unavailable (SSR)", () => {
-        expect(createOrganizationCache("host").read()).toBeNull();
+        expect(createGraphCache("host").read()).toBeNull();
     });
 
-    it("round-trips organisations per key", () => {
+    it("round-trips the graph per key", () => {
         vi.stubGlobal("localStorage", memoryStorage());
-        createOrganizationCache("a").write([organization]);
+        createGraphCache("a").write(graph);
 
-        expect(createOrganizationCache("a").read()).toEqual([organization]);
-        expect(createOrganizationCache("b").read()).toBeNull();
+        expect(createGraphCache("a").read()).toEqual(graph);
+        expect(createGraphCache("b").read()).toBeNull();
     });
 
     it("ignores entries with a mismatched version or corrupt JSON", () => {
@@ -69,22 +59,23 @@ describe("createOrganizationCache", () => {
         vi.stubGlobal("localStorage", storage);
         const key = `${PREFIX}${CURRENT}:a`;
 
-        storage.setItem(key, JSON.stringify({ version: "old", organizations: [organization] }));
-        expect(createOrganizationCache("a").read()).toBeNull();
+        storage.setItem(key, JSON.stringify({ version: "old", graph }));
+        expect(createGraphCache("a").read()).toBeNull();
 
         storage.setItem(key, "{not json");
-        expect(createOrganizationCache("a").read()).toBeNull();
+        expect(createGraphCache("a").read()).toBeNull();
     });
 
-    it("removes entries from other schema versions on write, keeping other hosts", () => {
+    it("removes entries from other schema versions and old layouts on write, keeping other hosts", () => {
         const storage = memoryStorage();
         vi.stubGlobal("localStorage", storage);
         storage.setItem(`${PREFIX}oldversion:a`, "stale");
         storage.setItem(`${PREFIX}oldversion:https://other.host`, "stale");
+        storage.setItem(`${LEGACY_PREFIX}oldversion:a`, "legacy layout");
         storage.setItem("unrelated", "keep");
-        createOrganizationCache("https://other.host").write([organization]);
+        createGraphCache("https://other.host").write(graph);
 
-        createOrganizationCache("a").write([organization]);
+        createGraphCache("a").write(graph);
 
         expect([...Array(storage.length).keys()].map((i) => storage.key(i)).sort()).toEqual([
             `${PREFIX}${CURRENT}:a`,
@@ -99,8 +90,8 @@ describe("createOrganizationCache", () => {
         storage.getItem = () => { throw new DOMException("denied", "SecurityError"); };
         vi.stubGlobal("localStorage", storage);
 
-        const cache = createOrganizationCache("a");
-        expect(() => cache.write([organization])).not.toThrow();
+        const cache = createGraphCache("a");
+        expect(() => cache.write(graph)).not.toThrow();
         expect(cache.read()).toBeNull();
     });
 });

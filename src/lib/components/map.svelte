@@ -80,6 +80,11 @@
     });
 
     $effect(() => {
+        const focus = userState.mapFocus;
+        if (map && focus) map.focus(focus.centre, focus.bounds);
+    });
+
+    $effect(() => {
         map?.setCooperativeGestures(userState.mode === "stacked");
     });
 </script>

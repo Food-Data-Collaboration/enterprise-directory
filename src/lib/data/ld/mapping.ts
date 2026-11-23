@@ -1,139 +1,275 @@
-// Maps the sioldata LDP containers (compact JSON-LD) to plain data, by hand.
+// Maps the sioldata LDP containers (compact JSON-LD) to a normalised graph of plain
+// records, by hand.
 //
 // The server's context (https://cdn.startinblox.com/owl/context.jsonld) doesn't define
 // the `dfc-b` prefix, so its keys arrive as literal "dfc-b:name" etc. and are read
-// as-is. Organisations hold only `{@id, @type}` stubs for their addresses and
-// products, inside nested LDP containers; the full records live in the flat
-// /organization_addresses/ and /supplied_products/ containers and are joined by @id.
+// as-is. Records mostly hold `{@id, @type}` stubs for the things they link to (inside
+// nested LDP containers, single stubs or plain arrays); the full records live in the
+// flat containers. Every node from every container is pooled, split by @type, and
+// mapped to a flat record whose links are kept as @id strings. Joining those ids into
+// objects is the models' job (see $lib/models/directory.ts).
+//
+// Containers that are empty on the server (prices, certifications, customer_categories,
+// suppliedproductgroups, vevents) aren't mapped yet; links to them are kept as ids.
 
-const ORGANIZATION = {
-    name: "dfc-b:name",
-    description: "dfc-b:hasDescription",
-    website: "dfc-b:websitePage",
-    email: "dfc-b:email",
-    phone: "dfc-b:hasPhoneNumber",
-    logo: "dfc-b:logo",
-} as const;
+import { boolean, CONTAINS, fieldCount, hasType, linked, literal, number, ref, refs, type Node } from "./jsonld";
 
-const ADDRESS = {
-    street: "dfc-b:street",
-    city: "dfc-b:city",
-    region: "dfc-b:region",
-    postcode: "dfc-b:postcode",
-    country: "dfc-b:hasCountry",
-    // Served as strings, e.g. "51.46762"
-    latitude: "dfc-b:latitude",
-    longitude: "dfc-b:longitude",
-} as const;
+/** How one @type maps to a record: data key → JSON-LD term, grouped by value kind. */
+interface Spec {
+    type: string;
+    text?: Record<string, string>;
+    number?: Record<string, string>;
+    boolean?: Record<string, string>;
+    /** Single link, kept as one @id. */
+    link?: Record<string, string>;
+    /** Many links, kept as @ids. */
+    links?: Record<string, string>;
+}
 
-const PRODUCT = {
-    name: "dfc-b:name",
-    description: "dfc-b:description",
-    type: "dfc-b:hasType",
-    image: "dfc-b:Image",
-    url: "dfc-b:URL",
+const organizations = {
+    type: "dfc-b:Organization",
+    text: {
+        name: "dfc-b:name",
+        description: "dfc-b:hasDescription",
+        longDescription: "ofn:long_description",
+        website: "dfc-b:websitePage",
+        email: "dfc-b:email",
+        phone: "dfc-b:hasPhoneNumber",
+        logo: "dfc-b:logo",
+        logoUrl: "ofn:logo_url",
+        promoImage: "ofn:promo_image_url",
+        contactName: "ofn:contact_name",
+        vatNumber: "dfc-b:VATnumber",
+    },
+    boolean: {
+        vatStatus: "dfc-b:VATStatus",
+    },
+    links: {
+        addressIds: "dfc-b:hasAddress",
+        productIds: "dfc-b:supplies",
+        catalogItemIds: "dfc-b:manages",
+        socialMediaIds: "dfc-b:hasSocialMedia",
+        organizationServiceIds: "cqcm:services",
+        shippingOptionIds: "cqcm:shippingOptions",
+        templateSaleSessionIds: "dfc-b:hasTemplateSaleSession",
+        coordinationIds: "dfc-b:coordinatedBy",
+        affiliatedIds: "dfc-b:affiliatedTo",
+        certificationIds: "dfc-b:isCertifiedBy",
+        customerCategoryIds: "dfc-b:defines",
+    },
+} as const satisfies Spec;
+
+/** Both /organization_addresses/ and /physicalplaceaddresss/ hold dfc-b:Address. */
+const addresses = {
+    type: "dfc-b:Address",
+    text: {
+        street: "dfc-b:street",
+        city: "dfc-b:city",
+        region: "dfc-b:region",
+        postcode: "dfc-b:postcode",
+        country: "dfc-b:hasCountry",
+        // Served as strings, e.g. "51.46762"
+        latitude: "dfc-b:latitude",
+        longitude: "dfc-b:longitude",
+    },
+} as const satisfies Spec;
+
+const products = {
+    type: "dfc-b:SuppliedProduct",
+    text: {
+        name: "dfc-b:name",
+        description: "dfc-b:description",
+        type: "dfc-b:hasType",
+        image: "dfc-b:Image",
+        url: "dfc-b:URL",
+    },
+    link: {
+        // Points at an external product group; /suppliedproductgroups/ is empty.
+        variantOfId: "dfc-b:isVariantOf",
+    },
+} as const satisfies Spec;
+
+const catalogItems = {
+    type: "dfc-b:CatalogItem",
+    text: { sku: "dfc-b:sku" },
+    number: { stock: "dfc-b:stockLimitation" },
+    link: { productId: "dfc-b:references" },
+    links: { offerIds: "dfc-b:offeredThrough" },
+} as const satisfies Spec;
+
+const offers = {
+    type: "dfc-b:Offer",
+    link: { priceId: "dfc-b:hasPrice" },
+} as const satisfies Spec;
+
+const services = {
+    type: "cqcm:Service",
+    text: { name: "dfc-b:name" },
+} as const satisfies Spec;
+
+/** Join record between an organisation and a service. */
+const organizationServices = {
+    type: "cqcm:OrganizationService",
+    link: { serviceId: "cqcm:supplies" },
+} as const satisfies Spec;
+
+const socialMedia = {
+    type: "dfc-b:SocialMedia",
+    text: { name: "dfc-b:name", url: "dfc-b:URL" },
+} as const satisfies Spec;
+
+const places = {
+    type: "dfc-b:PhysicalPlace",
+    text: { name: "dfc-b:name", url: "dfc-b:URL", phone: "dfc-b:hasPhoneNumber" },
+    link: { addressId: "dfc-b:hasAddress", mainContactId: "dfc-b:hasMainContact" },
+    links: {
+        saleSessionIds: "dfc-b:hosts",
+        // Served without a prefix
+        templateSaleSessionIds: "template_sale_sessions",
+    },
+} as const satisfies Spec;
+
+const saleSessions = {
+    type: "dfc-b:SaleSession",
+    text: { start: "dfc-b:startDate", end: "dfc-b:endDate" },
+    number: { quantity: "dfc-b:quantity" },
+    link: { placeId: "dfc-b:hostedAt" },
+    links: { shippingOptionIds: "dfc-b:hasOption" },
+} as const satisfies Spec;
+
+const templateSaleSessions = {
+    type: "dfc-b:TemplateSaleSession",
+    text: { occursAt: "dfc-b:occursAt" },
+    link: { organizationId: "dfc-b:isTemplateSaleSessionOf", placeId: "dfc-b:hostedAt" },
+} as const satisfies Spec;
+
+const shippingOptions = {
+    type: "dfc-b:ShippingOption",
+    // `has_type` is served without a prefix, e.g. "…/DFC_BusinessOntology.owl#PickupOption"
+    text: { kind: "has_type", start: "dfc-b:startDate", end: "dfc-b:endDate" },
+    number: { fee: "dfc-b:fee", quantity: "dfc-b:quantity" },
+    link: { pickupPlaceId: "dfc-b:pickedUpAt", deliveryPlaceId: "dfc-b:deliveredAt" },
+} as const satisfies Spec;
+
+const coordinations = {
+    type: "dfc-b:Coordination",
+    text: { name: "dfc-b:name" },
+    number: { marginPercent: "dfc-b:marginPercent" },
+    links: { saleSessionIds: "dfc-b:hasObject" },
+} as const satisfies Spec;
+
+const persons = {
+    type: "dfc-b:Person",
+    text: {
+        firstName: "dfc-b:firstName",
+        familyName: "dfc-b:familyName",
+        email: "dfc-b:email",
+        phone: "dfc-b:hasPhoneNumber",
+        logo: "dfc-b:logo",
+    },
+    links: { placeIds: "dfc-b:mainContactOf" },
+} as const satisfies Spec;
+
+const RECORDS = {
+    organizations,
+    addresses,
+    products,
+    catalogItems,
+    offers,
+    services,
+    organizationServices,
+    socialMedia,
+    places,
+    saleSessions,
+    templateSaleSessions,
+    shippingOptions,
+    coordinations,
+    persons,
 } as const;
 
 /** Everything the mapper reads. Also hashed for the cache version (cache.ts). */
-export const MAPPING = {
-    types: {
-        organization: "dfc-b:Organization",
-        address: "dfc-b:Address",
-        product: "dfc-b:SuppliedProduct",
-    },
-    links: {
-        addresses: "dfc-b:hasAddress",
-        products: "dfc-b:supplies",
-        contains: "ldp:contains",
-    },
-    organization: ORGANIZATION,
-    address: ADDRESS,
-    product: PRODUCT,
-} as const;
+export const MAPPING = { contains: CONTAINS, records: RECORDS } as const;
 
-type Literals<Fields> = { -readonly [K in keyof Fields]: string | null };
+type Group<S, G extends keyof Spec> = S extends { [K in G]: infer Fields } ? Fields : Record<never, never>;
+type Values<Fields, Value> = { -readonly [K in keyof Fields]: Value };
 
-export type AddressData = { $id: string } & Literals<typeof ADDRESS>;
-export type ProductData = { $id: string } & Literals<typeof PRODUCT>;
-export type OrganizationData = { $id: string } & Literals<typeof ORGANIZATION> & {
-    addresses: AddressData[];
-    products: ProductData[];
-};
+export type RecordOf<S> = { $id: string } & Values<Group<S, "text">, string | null> &
+    Values<Group<S, "number">, number | null> &
+    Values<Group<S, "boolean">, boolean | null> &
+    Values<Group<S, "link">, string | null> &
+    Values<Group<S, "links">, string[]>;
 
-/** The three containers as fetched, unparsed beyond JSON. */
-export interface Containers {
-    organizations: unknown;
-    addresses: unknown;
-    products: unknown;
+type Records = typeof RECORDS;
+
+/** The whole graph as plain, JSON-safe records, linked by @id. */
+export type GraphData = { -readonly [K in keyof Records]: RecordOf<Records[K]>[] };
+
+export type OrganizationData = RecordOf<typeof organizations>;
+export type AddressData = RecordOf<typeof addresses>;
+export type ProductData = RecordOf<typeof products>;
+export type CatalogItemData = RecordOf<typeof catalogItems>;
+export type OfferData = RecordOf<typeof offers>;
+export type ServiceData = RecordOf<typeof services>;
+export type OrganizationServiceData = RecordOf<typeof organizationServices>;
+export type SocialMediaData = RecordOf<typeof socialMedia>;
+export type PlaceData = RecordOf<typeof places>;
+export type SaleSessionData = RecordOf<typeof saleSessions>;
+export type TemplateSaleSessionData = RecordOf<typeof templateSaleSessions>;
+export type ShippingOptionData = RecordOf<typeof shippingOptions>;
+export type CoordinationData = RecordOf<typeof coordinations>;
+export type PersonData = RecordOf<typeof persons>;
+
+export function emptyGraph(): GraphData {
+    return Object.fromEntries(Object.keys(RECORDS).map((key) => [key, []])) as unknown as GraphData;
 }
 
-type Node = Record<string, unknown> & { "@id": string };
+function mapRecord<S extends Spec>(node: Node, spec: S): RecordOf<S> {
+    const record: Record<string, unknown> = { $id: node["@id"] };
+    const read = (fields: Record<string, string> | undefined, as: (value: unknown) => unknown) => {
+        for (const [key, term] of Object.entries(fields ?? {})) record[key] = as(node[term]);
+    };
 
-function isNode(value: unknown): value is Node {
-    return typeof value === "object" && value !== null && typeof (value as Node)["@id"] === "string";
+    read(spec.text, literal);
+    read(spec.number, number);
+    read(spec.boolean, boolean);
+    read(spec.link, ref);
+    read(spec.links, refs);
+
+    return record as RecordOf<S>;
 }
 
-/** A JSON-LD value as a string: plain literals, `{@value}`, `{@id}`, or the first of an array. */
-function literal(value: unknown): string | null {
-    if (value === null || value === undefined) return null;
-    if (Array.isArray(value)) return literal(value[0]);
-    if (typeof value === "object") {
-        const object = value as Record<string, unknown>;
-        return literal(object["@value"] ?? object["@id"]);
-    }
-    return String(value);
+/**
+ * Every node in the containers, plus any full record embedded in place of a stub.
+ * When the same @id appears more than once, the copy with the most fields wins.
+ */
+function collect(containers: unknown[]): Node[] {
+    const nodes = new Map<string, Node>();
+
+    const visit = (node: Node) => {
+        const seen = nodes.get(node["@id"]);
+        if (seen && fieldCount(seen) >= fieldCount(node)) return;
+        nodes.set(node["@id"], node);
+
+        for (const [key, value] of Object.entries(node)) {
+            if (key.startsWith("@")) continue;
+            linked(value)
+                .filter((child) => fieldCount(child) > 0)
+                .forEach(visit);
+        }
+    };
+
+    containers.forEach((container) => linked(container).forEach(visit));
+    return [...nodes.values()];
 }
 
-function hasType(node: Node, type: string): boolean {
-    const types = node["@type"];
-    return Array.isArray(types) ? types.includes(type) : types === type;
-}
+/** Map any number of fetched containers (unparsed beyond JSON) into the graph. */
+export function mapGraph(containers: unknown[]): GraphData {
+    const nodes = collect(containers);
 
-/** The members of an LDP container (one object or an array of them). */
-function contained(container: unknown): Node[] {
-    if (typeof container !== "object" || container === null) return [];
-    const members = (container as Record<string, unknown>)[MAPPING.links.contains];
-    return (Array.isArray(members) ? members : [members]).filter(isNode);
-}
-
-function pick<Fields extends Record<string, string>>(node: Node, fields: Fields): Literals<Fields> {
     return Object.fromEntries(
-        Object.entries(fields).map(([key, term]) => [key, literal(node[term])]),
-    ) as Literals<Fields>;
-}
-
-function index(container: unknown, type: string): Map<string, Node> {
-    return new Map(
-        contained(container)
-            .filter((node) => hasType(node, type))
-            .map((node) => [node["@id"], node]),
-    );
-}
-
-/** Stubs resolved against the flat container; a record embedded in place is used as-is. */
-function resolve(container: unknown, records: Map<string, Node>): Node[] {
-    return contained(container).flatMap((stub) => {
-        const record = records.get(stub["@id"]);
-        if (record) return [record];
-        const embedded = Object.keys(stub).some((key) => !key.startsWith("@"));
-        return embedded ? [stub] : [];
-    });
-}
-
-export function mapOrganizations({ organizations, addresses, products }: Containers): OrganizationData[] {
-    const addressRecords = index(addresses, MAPPING.types.address);
-    const productRecords = index(products, MAPPING.types.product);
-
-    return contained(organizations)
-        .filter((node) => hasType(node, MAPPING.types.organization))
-        .map((organization) => ({
-            $id: organization["@id"],
-            ...pick(organization, ORGANIZATION),
-            addresses: resolve(organization[MAPPING.links.addresses], addressRecords).map(
-                (address) => ({ $id: address["@id"], ...pick(address, ADDRESS) }),
-            ),
-            products: resolve(organization[MAPPING.links.products], productRecords).map(
-                (product) => ({ $id: product["@id"], ...pick(product, PRODUCT) }),
-            ),
-        }));
+        Object.entries(RECORDS).map(([key, spec]) => [
+            key,
+            nodes.filter((node) => hasType(node, spec.type)).map((node) => mapRecord(node, spec)),
+        ]),
+    ) as unknown as GraphData;
 }

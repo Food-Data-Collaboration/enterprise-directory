@@ -1,6 +1,8 @@
-import { MAPPING, type OrganizationData } from "./ld/mapping";
+import { MAPPING, type GraphData } from "./ld/mapping";
 
-const PREFIX = "enterprise-directory:organizations:";
+const PREFIX = "enterprise-directory:graph:";
+/** Prefixes from earlier cache layouts, swept on write. */
+const LEGACY_PREFIXES = ["enterprise-directory:organizations:"];
 
 function fnv1a(input: string): string {
     let hash = 0x811c9dc5;
@@ -20,7 +22,7 @@ const VERSION = schemaVersion(MAPPING);
 interface CacheEntry {
     version: string;
     savedAt: number;
-    organizations: OrganizationData[];
+    graph: GraphData;
 }
 
 function storage(): Storage | null {
@@ -31,48 +33,56 @@ function storage(): Storage | null {
     }
 }
 
+function isStale(key: string): boolean {
+    return (
+        LEGACY_PREFIXES.some((prefix) => key.startsWith(prefix)) ||
+        (key.startsWith(PREFIX) && !key.startsWith(`${PREFIX}${VERSION}:`))
+    );
+}
+
 function removeStaleVersions(store: Storage): void {
-    const current = `${PREFIX}${VERSION}:`;
     const stale: string[] = [];
 
     for (let i = 0; i < store.length; i++) {
         const key = store.key(i);
-        if (key?.startsWith(PREFIX) && !key.startsWith(current))
-            stale.push(key);
+        if (key && isStale(key)) stale.push(key);
     }
 
     stale.forEach((key) => store.removeItem(key));
 }
 
-export function createOrganizationCache(key: string) {
+export function createGraphCache(key: string) {
     const storageKey = `${PREFIX}${VERSION}:${key}`;
 
     return {
-        read(): OrganizationData[] | null {
+        read(): GraphData | null {
             try {
                 const raw = storage()?.getItem(storageKey);
                 if (!raw) return null;
 
                 const entry: CacheEntry = JSON.parse(raw);
-                return entry.version === VERSION && Array.isArray(entry.organizations)
-                    ? entry.organizations
+                return entry.version === VERSION &&
+                    typeof entry.graph === "object" &&
+                    entry.graph !== null &&
+                    Array.isArray(entry.graph.organizations)
+                    ? entry.graph
                     : null;
             } catch {
                 return null;
             }
         },
 
-        write(organizations: OrganizationData[]): void {
+        write(graph: GraphData): void {
             try {
                 const store = storage();
                 if (!store) return;
 
                 removeStaleVersions(store);
 
-                const entry: CacheEntry = { version: VERSION, savedAt: Date.now(), organizations };
+                const entry: CacheEntry = { version: VERSION, savedAt: Date.now(), graph };
                 store.setItem(storageKey, JSON.stringify(entry));
             } catch {
-                console.error("Enterprises not stored locally: localStorage is unavailable ")
+                console.error("Directory not stored locally: localStorage is unavailable");
             }
         },
     };

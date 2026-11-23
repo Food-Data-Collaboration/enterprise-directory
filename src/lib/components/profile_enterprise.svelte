@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { ArrowLeft, Globe, Mail, Phone } from "@lucide/svelte";
+    import { ArrowLeft, Globe, Mail, Phone, Store } from "@lucide/svelte";
     import { resolve } from "$app/paths";
     import Tag from "./ui/tag.svelte";
     import type { Enterprise } from "$lib/models/enterprise";
@@ -68,8 +68,8 @@
         <div id="services">
             <h3>Services</h3>
             <div>
-                {#each enterprise.categories as tag (tag)}
-                    <Tag text={tag} />
+                {#each enterprise.services as service (service)}
+                    <Tag text={service.name} />
                 {/each}
             </div>
         </div>
@@ -87,7 +87,7 @@
 
     <div id="how-to-buy" style="grid-area: buy">
         <h2>How to buy</h2>
-        <section>
+        <section class="contact">
             <Panel title="Website" customIcon={Globe}>
                 <a rel="external" href={enterprise.website}
                     >{enterprise.website}</a
@@ -101,6 +101,17 @@
             <Panel title="Phone" customIcon={Phone}>
                 <a href="tel:{enterprise.phone}">{enterprise.phone}</a>
             </Panel>
+        </section>
+
+        <section class="places">
+            {#each enterprise.places as place (place.id)}
+                <Panel title={place.name} customIcon={Store}>
+                    {#each place.saleSessions as saleSession (saleSession.id)}
+                        <p>{saleSession.start}</p>
+                        <p>{saleSession.end}</p>
+                    {/each}
+                </Panel>
+            {/each}
         </section>
     </div>
 

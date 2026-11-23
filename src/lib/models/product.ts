@@ -1,12 +1,18 @@
 import type { ProductData } from "$lib/data/ld/mapping";
+import { idFromUri, labelFromUri } from "./uri";
 
 export class Product {
     id: string = "";
     name: string = "";
     description: string = "";
+    /** Taxonomy URI as served, e.g. ".../productTypes.rdf#vegetable". */
     type: string = "";
+    /** Readable product type, e.g. "Vegetable". */
+    typeLabel: string = "";
     image: string = "";
     url: string = "";
+    /** The product group this is a variant of (an external URI; groups aren't served yet). */
+    variantOfId: string = "";
     profileId: string = "";
     enterpriseId: string = "";
     enterpriseName: string = "";
@@ -21,17 +27,13 @@ export class Product {
         product.name = data.name;
         product.description = data.description ?? "";
         product.type = data.type ?? "";
+        product.typeLabel = labelFromUri(data.type);
         product.image = data.image ?? "";
         product.url = data.url ?? "";
+        product.variantOfId = data.variantOfId ?? "";
         product.enterpriseId = enterpriseId;
         product.enterpriseName = enterpriseName;
-
-        if (URL.canParse(product.id)) {
-            product.profileId = new URL(product.id).pathname
-                .split("/")
-                .filter(Boolean)
-                .pop() ?? "";
-        }
+        product.profileId = idFromUri(product.id);
 
         return product;
     }
