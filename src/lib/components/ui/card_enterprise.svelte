@@ -31,16 +31,6 @@
 
 <style lang="scss">
     p {
-        &.card-location {
-            gap: $gap-xxsmall;
-            margin-left: -2px;
-            display: -webkit-box;
-            -webkit-box-orient: vertical;
-            line-clamp: 1;
-            -webkit-line-clamp: 1;
-            overflow: hidden;
-        }
-
         &.card-description {
             display: -webkit-box;
             -webkit-box-orient: vertical;

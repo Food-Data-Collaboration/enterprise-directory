@@ -37,7 +37,6 @@ const toLatLng = ({ lng, lat }: LngLat): L.LatLngTuple => [lat, lng];
 
 const IS_MAC = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.userAgent);
 const WHEEL_PIXELS_PER_ZOOM = 100;
-/** Close enough to see individual enterprises around a searched place. */
 const FOCUS_ZOOM = 12;
 
 export class EnterpriseMap {
@@ -141,7 +140,6 @@ export class EnterpriseMap {
         this.#syncMarkers();
     }
 
-    /** Fly to a searched place, fitting its extent when known. */
     focus(centre: LngLat, bounds: [LngLat, LngLat] | null = null): void {
         if (bounds) {
             this.#map.flyToBounds(L.latLngBounds(bounds.map(toLatLng)), { maxZoom: FOCUS_ZOOM });

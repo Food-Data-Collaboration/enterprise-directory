@@ -135,6 +135,7 @@
                     overflow: hidden;
                     text-wrap: nowrap;
                     text-overflow: ellipsis;
+                    line-height: 120%;
                 }
             }
         }

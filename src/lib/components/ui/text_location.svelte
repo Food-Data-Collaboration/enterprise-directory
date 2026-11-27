@@ -6,12 +6,19 @@
 
 <p class="location">
     <MapPin />
-    {location}
+    <span>{location}</span>
 </p>
 
 <style lang="scss">
     p {
-        display: inline-flex;
-        gap: $gap-xxsmall;
+        display: flex;
+        min-width: 0;
+        gap: $gap-xsmall;
+
+        span {
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            overflow: hidden;
+        }
     }
 </style>

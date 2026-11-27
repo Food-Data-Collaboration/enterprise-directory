@@ -22,7 +22,7 @@
         },
         Directory: {
             id: "directory_tab",
-            label: "Organisations",
+            label: "Grid View",
             title: "Show organisations",
             icon: Grip,
         },
