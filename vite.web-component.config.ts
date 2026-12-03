@@ -76,27 +76,25 @@ function envModule(env: Record<string, string>): Plugin {
 	};
 }
 
-const FONT_MODULE_ID = '\0enterprise-directory:font-url';
-const FONT_FILE = resolve('node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2');
+const ASSET_URL_PREFIX = '\0enterprise-directory:asset-url:';
 
 /**
- * `virtual:enterprise-directory/font-url`: the URL of the Inter font, emitted as its
- * own hashed file next to the bundle. Library mode would otherwise base64 it into the
- * JS; as a file it stays out of the parse and caches separately. Needs CORS on the host.
+ * Resolves each specifier to the URL of its file, emitted as its own hashed asset next
+ * to the bundle. Library mode would otherwise base64 these into the JS; as files they
+ * stay out of the parse and cache separately. Needs CORS on the host.
  */
-function fontFile(): Plugin {
+function assetUrls(files: Record<string, { path: string; name: string }>): Plugin {
 	return {
-		name: 'enterprise-directory-font-file',
+		name: 'enterprise-directory-asset-urls',
+		// Ahead of Vite's own `?url` handling, which inlines in library mode.
+		enforce: 'pre',
 		resolveId(source) {
-			if (source === 'virtual:enterprise-directory/font-url') return FONT_MODULE_ID;
+			if (source in files) return ASSET_URL_PREFIX + source;
 		},
 		load(id) {
-			if (id !== FONT_MODULE_ID) return;
-			const reference = this.emitFile({
-				type: 'asset',
-				name: 'inter-latin-wght-normal.woff2',
-				source: readFileSync(FONT_FILE)
-			});
+			if (!id.startsWith(ASSET_URL_PREFIX)) return;
+			const { path, name } = files[id.slice(ASSET_URL_PREFIX.length)];
+			const reference = this.emitFile({ type: 'asset', name, source: readFileSync(path) });
 			return `export default import.meta.ROLLUP_FILE_URL_${reference};`;
 		}
 	};
@@ -139,7 +137,17 @@ export default defineConfig(({ mode }) => {
 			}),
 			inlineComponentStyles(),
 			envModule(env),
-			fontFile()
+			assetUrls({
+				'virtual:enterprise-directory/font-url': {
+					path: resolve('node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2'),
+					name: 'inter-latin-wght-normal.woff2'
+				},
+				// Named .js so hosts serve it with a JavaScript MIME type.
+				'maplibre-gl/dist/maplibre-gl-worker.mjs?url': {
+					path: resolve('node_modules/maplibre-gl/dist/maplibre-gl-worker.mjs'),
+					name: 'maplibre-gl-worker.js'
+				}
+			})
 		],
 		css: {
 			preprocessorOptions: {
@@ -154,7 +162,7 @@ export default defineConfig(({ mode }) => {
 			alias: {
 				'$lib': resolve('./src/lib'),
 				'$app/paths': resolve(shims, 'paths.web-component.ts'),
-				'leaflet/dist/leaflet.css': resolve(shims, 'empty.web-component.ts')
+				'maplibre-gl/dist/maplibre-gl.css': resolve(shims, 'empty.web-component.ts')
 			}
 		},
 		build: {

@@ -3,7 +3,6 @@
     import MapMarker from "./ui/map_marker.svelte";
     import { getDirectoryState } from "$lib/models/directory_state.svelte";
     import { List, MapPin } from "@lucide/svelte";
-    import CardEnterprise from "./ui/card_enterprise.svelte";
     import * as env from "$app/env/public";
     import { parseMapConfig } from "$lib/map/config";
     import type {
@@ -37,7 +36,6 @@
     const renderer: MarkerRenderer = {
         marker: (enterprise) =>
             render("span", MapMarker, { image: enterprise.logoUrl }),
-        popup: (enterprise) => render("div", CardEnterprise, { enterprise }),
         cluster: (count) => render("span", MapMarker, { count }),
     };
 
@@ -174,44 +172,8 @@
         }
 
         // Third-party control: underline so its link isn't distinguished by colour alone.
-        :global(.leaflet-control-attribution a) {
+        :global(.maplibregl-ctrl-attrib a) {
             text-decoration: underline;
-        }
-
-        // Cards supply their own padding and width inside map popups.
-        :global(.leaflet-popup-content-wrapper) {
-            padding: 0;
-            overflow: hidden;
-        }
-
-        :global(.leaflet-popup-content) {
-            margin: 0;
-        }
-
-        :global(.enterprise-map-marker) {
-            cursor: pointer;
-        }
-
-        // Shown briefly by EnterpriseMap when a gesture is reserved for the page.
-        :global(.enterprise-map-gesture-hint) {
-            position: absolute;
-            inset: 0;
-            z-index: 1000;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            padding: $gap;
-            background-color: rgb(0 0 0 / 0.5);
-            color: $white;
-            font-size: $text-body;
-            text-align: center;
-            pointer-events: none;
-            opacity: 0;
-            transition: opacity 200ms ease-in-out;
-        }
-
-        :global(.enterprise-map-gesture-hint.visible) {
-            opacity: 1;
         }
 
         .loading {

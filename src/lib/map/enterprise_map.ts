@@ -1,10 +1,21 @@
-import * as L from "leaflet";
+import {
+    GeolocateControl,
+    Map as MapLibreMap,
+    Marker,
+    NavigationControl,
+    setWorkerUrl,
+    type LngLatBoundsLike,
+} from "maplibre-gl";
+// MapLibre finds its worker next to its own module by default, which bundling breaks.
+import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 // Loads with this module. The web component aliases it to an empty module and puts
-// Leaflet's CSS in its shadow root instead (styles.web-component.ts).
-import "leaflet/dist/leaflet.css";
+// MapLibre's CSS in its shadow root instead (styles.web-component.ts).
+import "maplibre-gl/dist/maplibre-gl.css";
 import type { Enterprise } from "$lib/models/enterprise";
 import type { LngLat, MapConfig } from "./config";
 import { EnterpriseClusters, type MapItem } from "./clusters";
+
+setWorkerUrl(workerUrl);
 
 export interface RenderedElement {
     element: HTMLElement;
@@ -13,7 +24,6 @@ export interface RenderedElement {
 
 export interface MarkerRenderer {
     marker(enterprise: Enterprise): RenderedElement;
-    popup(enterprise: Enterprise): RenderedElement;
     cluster(count: number): RenderedElement;
 }
 
@@ -29,29 +39,27 @@ export interface EnterpriseMapOptions {
 }
 
 interface PlacedMarker {
-    marker: L.Marker;
+    marker: Marker;
     cleanup: () => void;
 }
 
-const toLatLng = ({ lng, lat }: LngLat): L.LatLngTuple => [lat, lng];
-
-const IS_MAC = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.userAgent);
-const WHEEL_PIXELS_PER_ZOOM = 100;
 const FOCUS_ZOOM = 12;
+const IDLE_FALLBACK_MS = 5000;
+
+const toBounds = ([sw, ne]: [LngLat, LngLat]): LngLatBoundsLike => [
+    [sw.lng, sw.lat],
+    [ne.lng, ne.lat],
+];
 
 export class EnterpriseMap {
-    readonly #map: L.Map;
-    readonly #container: HTMLElement;
+    readonly #map: MapLibreMap;
     readonly #config: MapConfig;
     readonly #renderer: MarkerRenderer;
     readonly #clusters: EnterpriseClusters;
     readonly #markers = new Map<string, PlacedMarker>();
-    readonly #hint = document.createElement("div");
     #zoomLevel = Number.NaN;
-    #cooperative = false;
-    #wheelDelta = 0;
-    #hintTimer: ReturnType<typeof setTimeout> | undefined;
-    readonly #resizeObserver = new ResizeObserver(() => this.#map.invalidateSize());
+    #idleTimer: ReturnType<typeof setTimeout> | undefined;
+    readonly #resizeObserver = new ResizeObserver(() => this.#map.resize());
 
     constructor(
         container: HTMLElement,
@@ -59,7 +67,6 @@ export class EnterpriseMap {
         renderer: MarkerRenderer,
         options: EnterpriseMapOptions = {},
     ) {
-        this.#container = container;
         this.#config = config;
         this.#renderer = renderer;
         this.#clusters = new EnterpriseClusters({
@@ -67,55 +74,47 @@ export class EnterpriseMap {
             maxZoom: config.clusterMaxZoom,
         });
 
-        this.#map = L.map(container, {
-            minZoom: config.minZoom === undefined ? undefined : Math.ceil(config.minZoom),
-            maxZoom: config.maxZoom ?? config.tiles.maxZoom,
-            zoomSnap: 1,
-            zoomControl: false,
-            attributionControl: false,
+        const bounds = config.bounds ? toBounds(config.bounds) : undefined;
+        this.#map = new MapLibreMap({
+            container,
+            style: config.style,
+            minZoom: config.minZoom,
+            maxZoom: config.maxZoom,
+            ...(bounds
+                ? { bounds, maxBounds: bounds }
+                : { center: config.centre, zoom: config.zoom ?? 5 }),
+            attributionControl: { compact: true },
+            // MapView only keeps centre and zoom, so the map stays north-up and flat.
+            dragRotate: false,
+            pitchWithRotate: false,
+            touchPitch: false,
         });
+        this.#map.touchZoomRotate.disableRotation();
+        if (!bounds) this.#map.setMaxBounds(this.#map.getBounds());
 
-        L.control
-            .attribution({ prefix: '<a href="https://leafletjs.com">Leaflet</a>', position: "bottomright" })
-            .addTo(this.#map);
-        L.control.zoom({ position: "bottomright" }).addTo(this.#map);
-        this.#locateControl().addTo(this.#map);
+        this.#map.addControl(
+            new GeolocateControl({ positionOptions: { enableHighAccuracy: true } }),
+            "bottom-right",
+        );
+        this.#map.addControl(new NavigationControl({ showCompass: false }), "bottom-right");
 
-        const tiles = L.tileLayer(config.tiles.url, {
-            attribution: config.tiles.attribution,
-            maxZoom: config.tiles.maxZoom,
-        });
         if (options.onIdle) {
             const onIdle = options.onIdle;
             let called = false;
             const reveal = () => {
                 if (called) return;
                 called = true;
+                clearTimeout(this.#idleTimer);
                 onIdle();
             };
-            tiles.once("load", reveal);
-            setTimeout(reveal, 5000);
-        }
-        tiles.addTo(this.#map);
-
-        if (config.bounds) {
-            const bounds = L.latLngBounds(config.bounds.map(toLatLng));
-            this.#map.setView(bounds.getCenter(), Math.round(this.#exactBoundsZoom(bounds)), {
-                animate: false,
-            });
-            this.#map.setMaxBounds(bounds);
-        } else {
-            this.#map.setView(toLatLng(config.centre), config.zoom ?? 5, { animate: false });
-            this.#map.setMaxBounds(this.#map.getBounds());
+            this.#map.once("idle", reveal);
+            this.#idleTimer = setTimeout(reveal, IDLE_FALLBACK_MS);
         }
 
-        if (options.initialView)
-            this.#map.setView(toLatLng(options.initialView.center), options.initialView.zoom, {
-                animate: false,
-            });
+        if (options.initialView) this.#map.jumpTo(options.initialView);
         else this.recentre();
 
-        this.#map.on("zoomend", () => {
+        this.#map.on("zoom", () => {
             if (Math.floor(this.#map.getZoom()) !== this.#zoomLevel) this.#syncMarkers();
         });
 
@@ -124,8 +123,6 @@ export class EnterpriseMap {
             this.#map.on("moveend", () => onViewChange(this.getView()));
         }
 
-        this.#hint.className = "enterprise-map-gesture-hint";
-        container.append(this.#hint);
         this.#resizeObserver.observe(container);
     }
 
@@ -142,117 +139,26 @@ export class EnterpriseMap {
 
     focus(centre: LngLat, bounds: [LngLat, LngLat] | null = null): void {
         if (bounds) {
-            this.#map.flyToBounds(L.latLngBounds(bounds.map(toLatLng)), { maxZoom: FOCUS_ZOOM });
+            this.#map.fitBounds(toBounds(bounds), { maxZoom: FOCUS_ZOOM });
         } else {
-            this.#map.flyTo(toLatLng(centre), Math.max(this.#map.getZoom(), FOCUS_ZOOM));
+            this.#map.flyTo({ center: centre, zoom: Math.max(this.#map.getZoom(), FOCUS_ZOOM) });
         }
     }
 
     recentre(): void {
-        this.#map.setView(toLatLng(this.#config.centre), this.#map.getZoom(), { animate: false });
+        this.#map.jumpTo({ center: this.#config.centre });
     }
 
     setCooperativeGestures(enabled: boolean): void {
-        if (enabled === this.#cooperative) return;
-        this.#cooperative = enabled;
-
-        const touchFirst = matchMedia("(hover: none) and (pointer: coarse)").matches;
-
-        if (enabled) {
-            this.#map.scrollWheelZoom.disable();
-            if (touchFirst) this.#map.dragging.disable();
-            this.#container.addEventListener("wheel", this.#onWheel, { passive: false });
-            this.#container.addEventListener("touchmove", this.#onTouchMove, { passive: true });
-        } else {
-            this.#map.scrollWheelZoom.enable();
-            this.#map.dragging.enable();
-            this.#container.removeEventListener("wheel", this.#onWheel);
-            this.#container.removeEventListener("touchmove", this.#onTouchMove);
-        }
+        if (enabled) this.#map.cooperativeGestures.enable();
+        else this.#map.cooperativeGestures.disable();
     }
 
     destroy(): void {
-        clearTimeout(this.#hintTimer);
-        this.setCooperativeGestures(false);
+        clearTimeout(this.#idleTimer);
         this.#resizeObserver.disconnect();
         this.#clearMarkers();
         this.#map.remove();
-        this.#hint.remove();
-    }
-
-    #exactBoundsZoom(bounds: L.LatLngBounds): number {
-        const { zoomSnap } = this.#map.options;
-        this.#map.options.zoomSnap = 0;
-        try {
-            return this.#map.getBoundsZoom(bounds);
-        } finally {
-            this.#map.options.zoomSnap = zoomSnap;
-        }
-    }
-
-    #onWheel = (event: WheelEvent): void => {
-        if (!event.ctrlKey && !event.metaKey) {
-            this.#showHint(`Use ${IS_MAC ? "⌘" : "Ctrl"} + scroll to zoom the map`);
-            return;
-        }
-
-        event.preventDefault();
-        this.#wheelDelta += event.deltaY;
-        const levels = -this.#wheelDelta / WHEEL_PIXELS_PER_ZOOM;
-        const snap = this.#map.options.zoomSnap ?? 1;
-        if (Math.abs(levels) < snap) return;
-
-        this.#wheelDelta = 0;
-        this.#map.setZoomAround(
-            this.#map.mouseEventToContainerPoint(event),
-            this.#map.getZoom() + levels,
-        );
-    };
-
-    #onTouchMove = (event: TouchEvent): void => {
-        if (event.touches.length === 1 && !this.#map.dragging.enabled())
-            this.#showHint("Use two fingers to move the map");
-    };
-
-    #showHint(text: string): void {
-        this.#hint.textContent = text;
-        this.#hint.classList.add("visible");
-        clearTimeout(this.#hintTimer);
-        this.#hintTimer = setTimeout(() => this.#hint.classList.remove("visible"), 1500);
-    }
-
-    #locateControl(): L.Control {
-        const map = this.#map;
-        let position: L.LayerGroup | null = null;
-
-        const control = new L.Control({ position: "bottomright" });
-        control.onAdd = () => {
-            const bar = L.DomUtil.create("div", "leaflet-bar");
-            const button = L.DomUtil.create("a", "enterprise-map-locate", bar);
-            button.href = "#";
-            button.role = "button";
-            button.title = "Show my location";
-            button.setAttribute("aria-label", "Show my location");
-            button.innerHTML =
-                '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>';
-
-            L.DomEvent.disableClickPropagation(bar);
-            L.DomEvent.on(button, "click", (event) => {
-                L.DomEvent.preventDefault(event);
-                map.locate({ setView: true, maxZoom: 14, enableHighAccuracy: true });
-            });
-            return bar;
-        };
-
-        map.on("locationfound", ({ latlng, accuracy }: L.LocationEvent) => {
-            position?.remove();
-            position = L.layerGroup([
-                L.circle(latlng, { radius: accuracy, weight: 1, fillOpacity: 0.1 }),
-                L.circleMarker(latlng, { radius: 6, weight: 2, color: "#fff", fillColor: "#007AFF", fillOpacity: 1 }),
-            ]).addTo(map);
-        });
-
-        return control;
     }
 
     #syncMarkers(): void {
@@ -272,55 +178,38 @@ export class EnterpriseMap {
         }
     }
 
-    /** A zero-size icon at the point, with the element centred on it (as maplibre did). */
-    #icon(element: HTMLElement): L.DivIcon {
-        Object.assign(element.style, {
-            position: "absolute",
-            left: "0",
-            top: "0",
-            // The icon box is 0×0; without this the element would shrink to nothing.
-            width: "max-content",
-            transform: "translate(-50%, -50%)",
-        });
-        return L.divIcon({ html: element, className: "enterprise-map-marker", iconSize: [0, 0] });
-    }
-
     #addMarker(item: MapItem): PlacedMarker {
         if (item.kind === "enterprise") {
             const pin = this.#renderer.marker(item.enterprise);
-            const popup = this.#renderer.popup(item.enterprise);
-            const marker = L.marker(toLatLng(item.lnglat), {
-                icon: this.#icon(pin.element),
-                // Leaflet makes markers focusable buttons; this is their accessible name.
-                title: item.enterprise.name,
-            })
-                // Open above the pin's head rather than over it (the pin is ~64px tall).
-                .bindPopup(popup.element, { maxWidth: 320, offset: [0, -58] })
+            pin.element.title = item.enterprise.name;
+            const marker = new Marker({ element: pin.element })
+                .setLngLat(item.lnglat)
                 .addTo(this.#map);
 
-            return {
-                marker,
-                cleanup: () => {
-                    pin.destroy();
-                    popup.destroy();
-                },
-            };
+            return { marker, cleanup: () => pin.destroy() };
         }
 
         const pin = this.#renderer.cluster(item.count);
-        const marker = L.marker(toLatLng(item.lnglat), {
-            icon: this.#icon(pin.element),
-            title: `${item.count} enterprises: zoom in`,
-        })
-            .on("click", () =>
-                this.#map.setView(
-                    toLatLng(item.lnglat),
-                    Math.min(this.#clusters.expansionZoom(item.clusterId), this.#map.getMaxZoom()),
-                ),
-            )
+        pin.element.title = `${item.count} enterprises: zoom in`;
+        pin.element.style.cursor = "pointer";
+        const expand = () =>
+            this.#map.easeTo({
+                center: item.lnglat,
+                zoom: Math.min(this.#clusters.expansionZoom(item.clusterId), this.#map.getMaxZoom()),
+            });
+        pin.element.addEventListener("click", expand);
+
+        const marker = new Marker({ element: pin.element })
+            .setLngLat(item.lnglat)
             .addTo(this.#map);
 
-        return { marker, cleanup: () => pin.destroy() };
+        return {
+            marker,
+            cleanup: () => {
+                pin.element.removeEventListener("click", expand);
+                pin.destroy();
+            },
+        };
     }
 
     #clearMarkers(): void {

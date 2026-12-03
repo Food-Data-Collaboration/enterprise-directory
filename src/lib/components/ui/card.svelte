@@ -23,14 +23,16 @@
         analyticsCallback: () => void;
         children: Snippet;
     } = $props();
+
+    const defaultImage = "";
 </script>
 
 <div class:landscape class="card">
-    {#if image}
-        <div class="card-image">
-            <img src={image} alt={title + " marketing image"} />
-        </div>
-    {/if}
+    <!-- {#if image} -->
+    <div class="card-image">
+        <img src={image ?? defaultImage} alt={title + " marketing image"} />
+    </div>
+    <!-- {/if} -->
     <section>
         {#if link}
             <a
@@ -95,6 +97,8 @@
             overflow: hidden;
             border-top-left-radius: $radius-small;
             border-top-right-radius: $radius-small;
+            background-color: $light-grey;
+
             img {
                 width: 100%;
                 height: 100%;
