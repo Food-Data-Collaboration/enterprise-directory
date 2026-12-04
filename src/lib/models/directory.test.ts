@@ -3,6 +3,8 @@ import { emptyGraph, mapGraph } from "$lib/data/ld/mapping";
 import { sioldata } from "$lib/data/ld/__fixtures__/sioldata";
 import { ukEnterpriseGraph } from "$lib/data/uk_enterprises";
 import { Directory } from "./directory";
+import { Geometry } from "./geometry";
+import { Vevent } from "./vevent";
 
 const directory = () => Directory.fromData(mapGraph(Object.values(sioldata())));
 
@@ -73,6 +75,51 @@ describe("Directory.fromData", () => {
         expect(all.persons[0].fullName).toBe("Carrot Admin");
     });
 
+    it("joins categories and certifications from either end", () => {
+        const all = directory();
+        const [enterprise] = all.enterprises;
+
+        expect(enterprise.categories).toEqual(["Fruits", "Eggs"]);
+        expect(enterprise.organizationCategories.map((category) => category.id)).toEqual([
+            "https://data.test/organizationcategorys/2/",
+            "https://data.test/organizationcategorys/3/",
+        ]);
+        expect(enterprise.certifications.map((certification) => certification.operatorId)).toEqual(["GB-ORG-05"]);
+        expect(all.organizationCategories).toHaveLength(3);
+    });
+
+    it("gives template sale sessions their vevent schedule", () => {
+        const [enterprise] = directory().enterprises;
+        const [template] = enterprise.templateSaleSessions;
+
+        expect(template.placeId).toBe(enterprise.places[0].id);
+        expect(enterprise.places[0].templateSaleSessions).toEqual([template]);
+        expect(template.vevent?.start).toEqual(new Date("2026-11-28T09:00:00Z"));
+        expect(template.vevent?.recurrence).toMatchObject({ frequency: "WEEKLY", interval: 1, byDay: ["SA"] });
+    });
+
+    it("finds a template's vevent from the vevent's end when the template doesn't link it", () => {
+        const data = sioldata();
+        data.templateSaleSessions["ldp:contains"][0]["dfc-b:occursAt"] = null;
+
+        const [enterprise] = Directory.fromData(mapGraph(Object.values(data))).enterprises;
+        expect(enterprise.templateSaleSessions[0].vevent?.rrule).toBe("FREQ=WEEKLY;BYDAY=SA");
+    });
+
+    it("locates places by address or GeoJSON feature, and reads distribution points", () => {
+        const all = directory();
+        const [enterprise] = all.enterprises;
+        const [farmGate] = enterprise.places;
+
+        expect(farmGate.isVirtual).toBe(false);
+        expect(farmGate.geometry?.lnglat).toEqual({ lng: -2.3618954, lat: 51.3759993 });
+        expect(farmGate.lnglat).toEqual({ lng: -2.3, lat: 51.4 }); // address first
+        expect(all.place("https://data.test/physicalplaces/9/")).toMatchObject({ isVirtual: true, geometry: null });
+        expect(enterprise.distributionPoints).toEqual([{ lng: -2.3618954, lat: 51.3759993 }]);
+        expect(enterprise.deliveryArea).toBeNull();
+        expect(all.features[0].geometry?.kind).toBe("Point");
+    });
+
     it("finds shipping options through their place when the session doesn't list them", () => {
         const data = sioldata();
         data.saleSessions["ldp:contains"][0]["dfc-b:hasOption"] = { "@id": "x", "@type": "ldp:Container", "ldp:contains": [] };
@@ -108,5 +155,48 @@ describe("Directory.fromData", () => {
 
         expect(dummy.enterprises.length).toBeGreaterThan(0);
         expect(dummy.enterprises.every((enterprise) => enterprise.addresses[0]?.lnglat)).toBe(true);
+        expect(dummy.enterprises[0].categories).toEqual(["Bakery", "Pastries", "Bread"]);
+    });
+});
+
+describe("Vevent.parseRrule", () => {
+    it("reads frequency, interval, weekdays, count and until", () => {
+        expect(Vevent.parseRrule("FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR")).toEqual({
+            frequency: "WEEKLY",
+            interval: 1,
+            byDay: ["MO", "TU", "WE", "TH", "FR"],
+            count: null,
+            until: null,
+        });
+        expect(Vevent.parseRrule("RRULE:FREQ=MONTHLY;INTERVAL=2;BYDAY=1SA;COUNT=6;UNTIL=20271231T120000Z")).toEqual({
+            frequency: "MONTHLY",
+            interval: 2,
+            byDay: ["SA"],
+            count: 6,
+            until: new Date("2027-12-31T12:00:00Z"),
+        });
+    });
+
+    it("is null without a frequency", () => {
+        expect(Vevent.parseRrule("")).toBeNull();
+        expect(Vevent.parseRrule(null)).toBeNull();
+        expect(Vevent.parseRrule("BYDAY=MO")).toBeNull();
+    });
+});
+
+describe("Geometry.area", () => {
+    const ring = [
+        [0, 0],
+        [1, 0],
+        [1, 1],
+        [0, 0],
+    ];
+
+    it("tells polygons from multipolygons by depth", () => {
+        expect(Geometry.area([ring])?.kind).toBe("Polygon");
+        expect(Geometry.area([[ring]])?.kind).toBe("MultiPolygon");
+        expect(Geometry.area(ring)).toBeNull();
+        expect(Geometry.area([])).toBeNull();
+        expect(Geometry.area(null)).toBeNull();
     });
 });

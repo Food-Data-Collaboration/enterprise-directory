@@ -19,6 +19,17 @@ export const CONTAINERS = [
     "shippingoptions",
     "coordinations",
     "persons",
+    "organizationcategorys",
+    "certifications",
+    "vevents",
+    "geofeaturecollections",
+    "geofeatures",
+    "points",
+    "multipoints",
+    "linestrings",
+    "multilinestrings",
+    "polygons",
+    "multipolygons",
 ] as const;
 
 const REQUIRED: readonly string[] = ["organizations"];

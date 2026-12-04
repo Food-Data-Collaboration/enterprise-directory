@@ -74,7 +74,7 @@
     });
 
     $effect(() => {
-        map?.setEnterprises(userState.enterprises);
+        map?.setEnterprises(userState.matchedEnterprises);
     });
 
     $effect(() => {

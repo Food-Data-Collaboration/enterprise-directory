@@ -1,10 +1,14 @@
 import type { GraphData, OrganizationData } from "$lib/data/ld/mapping";
 import { Address } from "./address";
 import { CatalogItem } from "./catalog_item";
+import { Certification } from "./certification";
 import { Coordination } from "./coordination";
 import { Enterprise } from "./enterprise";
+import { Feature, FeatureCollection } from "./feature";
+import { Geometry } from "./geometry";
 import { idKey, Lookup } from "./lookup";
 import { Offer } from "./offer";
+import { OrganizationCategory } from "./organization_category";
 import { Person } from "./person";
 import { Place } from "./place";
 import { Product } from "./product";
@@ -12,7 +16,24 @@ import { SaleSession } from "./sale_session";
 import { Service } from "./service";
 import { ShippingOption } from "./shipping_option";
 import { SocialMedia } from "./social_media";
+import { TemplateSaleSession } from "./template_sale_session";
 import { idFromUri } from "./uri";
+import { Vevent } from "./vevent";
+
+/** The @ids of records whose link points back at `id`. */
+function backlinks<R extends { $id: string }>(
+    records: readonly R[],
+    id: string,
+    link: (record: R) => string | readonly string[] | null,
+): string[] {
+    const key = idKey(id);
+    return records
+        .filter((record) => {
+            const target = link(record);
+            return (typeof target === "string" ? [target] : (target ?? [])).some((each) => idKey(each) === key);
+        })
+        .map((record) => record.$id);
+}
 
 /**
  * The whole sioldata graph as models. Built in dependency order so every model holds
@@ -27,6 +48,12 @@ export class Directory {
     services: Service[] = [];
     persons: Person[] = [];
     coordinations: Coordination[] = [];
+    organizationCategories: OrganizationCategory[] = [];
+    certifications: Certification[] = [];
+    templateSaleSessions: TemplateSaleSession[] = [];
+    vevents: Vevent[] = [];
+    features: Feature[] = [];
+    featureCollections: FeatureCollection[] = [];
 
     #enterprises = new Lookup<Enterprise>();
     #products = new Lookup<Product>();
@@ -54,6 +81,26 @@ export class Directory {
         const socialMedia = Lookup.of(graph.socialMedia, (data) => SocialMedia.fromData(data));
         const shippingOptions = Lookup.of(graph.shippingOptions, (data) => ShippingOption.fromData(data));
 
+        const categories = Lookup.of(graph.organizationCategories, (data) => OrganizationCategory.fromData(data));
+        const certifications = Lookup.of(graph.certifications, (data) => Certification.fromData(data));
+
+        const geometries = Lookup.of(graph.geometries, (data) => Geometry.fromData(data));
+        const features = Lookup.of(graph.features, (data) => Feature.fromData(data, geometries.get(data.geometryId)));
+        const featureCollections = Lookup.of(graph.featureCollections, (data) =>
+            FeatureCollection.fromData(data, features.pick(data.featureIds)),
+        );
+
+        // Template sale sessions and their vevents link to each other, from either end.
+        const vevents = Lookup.of(graph.vevents, (data) => Vevent.fromData(data));
+        const templates = Lookup.of(graph.templateSaleSessions, (data) =>
+            TemplateSaleSession.fromData(
+                data,
+                vevents.get(data.veventId) ??
+                    vevents.pick(backlinks(graph.vevents, data.$id, (vevent) => vevent.templateSaleSessionIds))[0] ??
+                    null,
+            ),
+        );
+
         const saleSessions = Lookup.of(graph.saleSessions, (data) =>
             SaleSession.fromData(data, shippingOptions.pick(data.shippingOptionIds)),
         );
@@ -61,7 +108,12 @@ export class Directory {
             Place.fromData(data, {
                 address: addresses.get(data.addressId),
                 mainContact: persons.get(data.mainContactId),
+                geometry: features.get(data.featureId)?.geometry ?? null,
                 saleSessions: saleSessions.pick(data.saleSessionIds),
+                templateSaleSessions: templates.pick([
+                    ...data.templateSaleSessionIds,
+                    ...backlinks(graph.templateSaleSessions, data.$id, (template) => template.placeId),
+                ]),
                 // Sessions' own option containers are empty on the server; options only point at places.
                 shippingOptions: shippingOptions
                     .values()
@@ -88,26 +140,35 @@ export class Directory {
         const serviceOf = Lookup.of(graph.organizationServices, (data) => services.get(data.serviceId));
 
         // Template sale sessions link an organisation to the places it sells at, from either end.
-        const templates = Lookup.of(graph.templateSaleSessions, (data) => data);
-        const templatesFor = (organization: OrganizationData) => [
-            ...templates.pick(organization.templateSaleSessionIds),
-            ...graph.templateSaleSessions.filter(
-                (template) => template.organizationId && idKey(template.organizationId) === idKey(organization.$id),
-            ),
-        ];
+        // Categories and certifications also link from either end.
+        const templatesFor = (organization: OrganizationData) =>
+            templates.pick([
+                ...organization.templateSaleSessionIds,
+                ...backlinks(graph.templateSaleSessions, organization.$id, (template) => template.organizationId),
+            ]);
 
-        const enterprises = Lookup.of(graph.organizations, (data) =>
-            Enterprise.fromData(data, {
+        const enterprises = Lookup.of(graph.organizations, (data) => {
+            const templatesOf = templatesFor(data);
+            return Enterprise.fromData(data, {
                 addresses: addresses.pick(data.addressIds),
                 products: products.pick(data.productIds),
                 catalogItems: catalogItems.pick(data.catalogItemIds),
                 socialMedia: socialMedia.pick(data.socialMediaIds),
                 services: serviceOf.pick(data.organizationServiceIds).filter((service) => service !== null),
-                places: places.pick(templatesFor(data).flatMap((template) => template.placeId ?? [])),
+                places: places.pick(templatesOf.flatMap((template) => template.placeId ?? [])),
+                templateSaleSessions: templatesOf,
                 shippingOptions: shippingOptions.pick(data.shippingOptionIds),
                 coordinations: coordinations.pick(data.coordinationIds),
-            }),
-        );
+                categories: categories.pick([
+                    ...data.categoryIds,
+                    ...backlinks(graph.organizationCategories, data.$id, (category) => category.organizationIds),
+                ]),
+                certifications: certifications.pick([
+                    ...data.certificationIds,
+                    ...backlinks(graph.certifications, data.$id, (certification) => certification.organizationId),
+                ]),
+            });
+        });
 
         directory.#enterprises = enterprises;
         directory.#products = products;
@@ -119,6 +180,12 @@ export class Directory {
         directory.services = services.values();
         directory.persons = persons.values();
         directory.coordinations = coordinations.values();
+        directory.organizationCategories = categories.values();
+        directory.certifications = certifications.values();
+        directory.templateSaleSessions = templates.values();
+        directory.vevents = vevents.values();
+        directory.features = features.values();
+        directory.featureCollections = featureCollections.values();
 
         return directory;
     }

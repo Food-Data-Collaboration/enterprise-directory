@@ -32,9 +32,45 @@ export function boolean(value: unknown): boolean | null {
     return text === "true" ? true : text === "false" ? false : null;
 }
 
-export function hasType(node: Node, type: string): boolean {
+/** Whether the node has the type, or any of the types. */
+export function hasType(node: Node, type: string | readonly string[]): boolean {
+    const wanted = typeof type === "string" ? [type] : type;
     const types = node["@type"];
-    return Array.isArray(types) ? types.includes(type) : types === type;
+    return (Array.isArray(types) ? types : [types]).some((each) => wanted.includes(each));
+}
+
+/** GeoJSON coordinates: a position (`[lng, lat]`) or nested arrays of positions. */
+export type Coordinates = number[] | Coordinates[];
+
+/**
+ * GeoJSON coordinates, served as nested arrays (`[[-2.36, 51.37]]`), JSON strings or plain
+ * `"lng, lat"` strings (/points/). Null when missing or not numeric all the way down.
+ */
+export function coordinates(value: unknown): Coordinates | null {
+    if (value === null || value === undefined) return null;
+    if (typeof value === "object" && !Array.isArray(value)) {
+        const object = value as Record<string, unknown>;
+        return coordinates(object["@list"] ?? object["@value"]);
+    }
+    if (typeof value === "string") {
+        const text = value.trim();
+        if (text.startsWith("[")) {
+            try {
+                return coordinates(JSON.parse(text));
+            } catch {
+                return null;
+            }
+        }
+        const position = text.split(/\s*,\s*|\s+/).map(Number);
+        return position.length >= 2 && position.every(Number.isFinite) ? position : null;
+    }
+    if (!Array.isArray(value)) return null;
+    if (value.length > 0 && value.every((item) => !Array.isArray(item))) {
+        const position = value.map(number);
+        return position.every((item) => item !== null) ? (position as number[]) : null;
+    }
+    const nested = value.map(coordinates);
+    return nested.every((item) => item !== null) ? (nested as Coordinates[]) : null;
 }
 
 /**
@@ -57,7 +93,10 @@ export function ref(value: unknown): string | null {
     return refs(value)[0] ?? null;
 }
 
+/** Access metadata the server adds to some stubs; not data. */
+const METADATA = new Set(["permissions"]);
+
 /** Number of data properties, i.e. how much more than a bare `{@id, @type}` stub a node is. */
 export function fieldCount(node: Node): number {
-    return Object.keys(node).filter((key) => !key.startsWith("@")).length;
+    return Object.keys(node).filter((key) => !key.startsWith("@") && !METADATA.has(key)).length;
 }

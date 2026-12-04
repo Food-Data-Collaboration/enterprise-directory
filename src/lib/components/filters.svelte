@@ -1,16 +1,17 @@
 <script lang="ts">
     import { ArrowRight, X } from "@lucide/svelte";
-    import ButtonCheckbox from "./ui/button_checkbox.svelte";
     import Dropdown, { type DropdownOption } from "./ui/dropdown.svelte";
     import { analytics } from "$lib/analytics";
 
     import { getDirectoryState } from "$lib/models/directory_state.svelte";
     const userState = getDirectoryState();
 
-    let categories: { name: string; value: string }[] = [
-        { name: "Fruit & Veg", value: "1" },
-        { name: "Meat", value: "2" },
-    ];
+    const categoryOptions: DropdownOption[] = $derived(
+        userState.categoryOptions.map((category) => ({
+            key: category.id,
+            value: category.name,
+        })),
+    );
     const serviceOptions: DropdownOption[] = $derived(
         userState.serviceOptions.map((service) => ({
             key: service.id,
@@ -18,16 +19,16 @@
         })),
     );
     let howtobuys: { name: string; value: string }[] = [
-        { name: "Fruit & Veg", value: "1" },
-        { name: "Meat", value: "2" },
+        { name: "Veg box / CSA", value: "1" },
+        { name: "Farm shop", value: "2" },
+        { name: "Farmers' markets", value: "3" },
+        { name: "Stocked in shops", value: "4" },
     ];
     let deliveries: { name: string; value: string }[] = [
-        { name: "Fruit & Veg", value: "1" },
-        { name: "Meat", value: "2" },
-    ];
-    let certifications: { name: string; value: string }[] = [
-        { name: "Fruit & Veg", value: "1" },
-        { name: "Meat", value: "2" },
+        { name: "Pick up from farm", value: "1" },
+        { name: "Local delivery", value: "2" },
+        { name: "Collection points", value: "3" },
+        { name: "National delivery", value: "4" },
     ];
 
     function clearFilters() {
@@ -64,17 +65,12 @@
                     <span><ArrowRight /></span>
                 </div>
             </summary>
-            <div class="toggles">
-                {#each categories as category (category.name)}
-                    <ButtonCheckbox
-                        id={"c1" + category.name}
-                        name={"c1" + category.name}
-                        value={category.value}
-                        label={category.name}
-                        bind:binding={userState.filters.categories}
-                    />
-                {/each}
-            </div>
+            <Dropdown
+                options={categoryOptions}
+                placeholder="Search for categories"
+                multiple
+                bind:selected={userState.filters.categories}
+            />
         </details>
         <details id="services">
             <summary>
@@ -155,16 +151,16 @@
                 </div>
             </summary>
             <div>
-                {#each certifications as certifications (certifications.name)}
-                    <label for={certifications.name}>
+                {#each userState.certificationOptions as certifications (certifications.operatorId)}
+                    <label for={certifications.operatorId}>
                         <input
                             type="checkbox"
-                            id={certifications.name}
+                            id={certifications.operatorId}
                             name="certifications"
-                            value={certifications.value}
+                            value={certifications.operatorId}
                             bind:group={userState.filters.certifications}
                         />
-                        {certifications.name}
+                        {certifications.operatorId}
                     </label>
                 {/each}
             </div>
@@ -266,10 +262,7 @@
             color: $primary-mid;
             gap: $gap-xsmall;
 
-            // Let the services dropdown's menu extend past the panel row.
-            &#services {
-                overflow: visible;
-            }
+            overflow: visible;
 
             &::details-content {
                 height: auto;

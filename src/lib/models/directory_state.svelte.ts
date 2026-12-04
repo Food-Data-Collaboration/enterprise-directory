@@ -18,27 +18,32 @@ import {
     type Responsive,
 } from "./display_mode";
 import type { Service } from "./service";
+import type { OrganizationCategory } from "./organization_category";
+import type { Certification } from "./certification";
 import type { Directory } from "./directory";
+import { activeFilterCount, filterEnterprises } from "./enterprise_filter";
 
 const PRODUCTS_ENABLED = ENABLE_PRODUCTS === "true";
 
 export class DirectoryState {
+    filters = new FilterState();
     enterprises = $state<Enterprise[]>([]);
-    matchedEnterprises = $derived<Enterprise[]>(this.enterprises);
+    matchedEnterprises: Enterprise[] = $derived(filterEnterprises(this.enterprises, this.filters));
+    visibleEnterprises: Enterprise[] = $derived([]);
     products = $state<Product[]>([]);
     selectedEnterprise = $state<Enterprise | null>(null);
     selectedProduct = $state<Product | null>(null);
     isLoadingEnterprises = $state(true);
     hasFetchedEnterprises = $state(false);
     showFilters = $state(false);
-    filters = new FilterState();
     serviceOptions: Service[] = $state([]);
-    activeFilters: number = $derived(this.filters.categories.length + this.filters.services.length + this.filters.howtobuy.length + this.filters.delivery.length + this.filters.certifications.length);
+    categoryOptions: OrganizationCategory[] = $state([]);
+    certificationOptions: Certification[] = $state([]);
+    matchedProducts: Product[] = $derived(this.matchedEnterprises.flatMap((enterprise) => enterprise.products));
+    activeFilters: number = $derived(activeFilterCount(this.filters));
     activeTab = $state<Tabs>("Map");
     mapView: MapView | null = null;
-    /** The place picked in the header's location search; the map flies to it. */
     mapFocus = $state.raw<GeoSearchResult | null>(null);
-
     displayMode = $state<DisplayMode>(DEFAULT_DISPLAY_MODE);
     displayModeMobile = $state<DisplayMode>(DEFAULT_DISPLAY_MODE);
 
@@ -104,6 +109,16 @@ export class DirectoryState {
         this.enterprises = directory.enterprises;
         this.products = directory.enterprises.flatMap((e) => e.products);
         this.serviceOptions = directory.services.toSorted((a, b) => a.name.localeCompare(b.name));
+        this.categoryOptions = directory.organizationCategories
+            .filter((category) => category.name)
+            .toSorted((a, b) => a.name.localeCompare(b.name));
+        this.certificationOptions = directory.certifications
+            .filter(
+                (certification, index, all) =>
+                    certification.operatorId &&
+                    all.findIndex((other) => other.operatorId === certification.operatorId) === index,
+            )
+            .toSorted((a, b) => a.operatorId.localeCompare(b.operatorId));
     }
 }
 

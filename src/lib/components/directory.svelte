@@ -31,7 +31,7 @@
             class:inactive-desktop={views.desktop.visibleTab != "Directory"}
             class:inactive-mobile={views.mobile.visibleTab != "Directory"}
         >
-            {#each userState.enterprises as enterprise (enterprise.id)}
+            {#each userState.matchedEnterprises as enterprise (enterprise.id)}
                 <CardEnterprise {enterprise} />
             {/each}
         </div>
@@ -41,7 +41,7 @@
                 class:inactive-desktop={views.desktop.visibleTab != "Product"}
                 class:inactive-mobile={views.mobile.visibleTab != "Product"}
             >
-                {#each userState.products as product (`${product.enterpriseId}:${product.id}`)}
+                {#each userState.matchedProducts as product (`${product.enterpriseId}:${product.id}`)}
                     <CardProduct
                         {product}
                         link={resolve("/products/[id]", {

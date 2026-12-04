@@ -1,13 +1,17 @@
 import type { OrganizationData } from "$lib/data/ld/mapping";
 import type { Address } from "./address";
 import type { CatalogItem } from "./catalog_item";
+import type { Certification } from "./certification";
 import type { Coordination } from "./coordination";
+import { Geometry, type LngLat } from "./geometry";
+import type { OrganizationCategory } from "./organization_category";
 import type { Place } from "./place";
 import type { Product } from "./product";
 import type { SaleSession } from "./sale_session";
 import type { Service } from "./service";
 import type { ShippingOption } from "./shipping_option";
 import type { SocialMedia } from "./social_media";
+import type { TemplateSaleSession } from "./template_sale_session";
 import { idFromUri } from "./uri";
 
 /** An enterprise's resolved links, built by Directory.fromData. */
@@ -20,6 +24,9 @@ export interface EnterpriseLinks {
     places: Place[];
     shippingOptions: ShippingOption[];
     coordinations: Coordination[];
+    categories: OrganizationCategory[];
+    certifications: Certification[];
+    templateSaleSessions: TemplateSaleSession[];
 }
 
 export class Enterprise {
@@ -30,7 +37,9 @@ export class Enterprise {
     description: string = "";
     longDescription: string = "";
     profileId: string = "";
-    categories: string[] = ["Bakery", "Pastries", "Bread"];
+    /** Category names, for tags; see organizationCategories. */
+    categories: string[] = [];
+    organizationCategories: OrganizationCategory[] = [];
     logoUrl: string = "";
     promoImage: string = "";
     images: string[] = [];
@@ -48,6 +57,8 @@ export class Enterprise {
     services: Service[] = [];
     /** Where the enterprise sells (from its template sale sessions). */
     places: Place[] = [];
+    /** Its recurring sessions at those places, with their schedules. */
+    templateSaleSessions: TemplateSaleSession[] = [];
     /** Dated sessions hosted at those places. */
     saleSessions: SaleSession[] = [];
     /** Its own shipping options plus those of its places and sale sessions. */
@@ -55,10 +66,14 @@ export class Enterprise {
     coordinations: Coordination[] = [];
     /** Other enterprises this one is affiliated to (ids; see Directory.enterprise). */
     affiliatedIds: string[] = [];
-    /** Certifications aren't served yet (/certifications/ is empty); kept as ids. */
+    certifications: Certification[] = [];
     certificationIds: string[] = [];
     /** Customer categories aren't served yet; kept as ids. */
     customerCategoryIds: string[] = [];
+    /** Where the enterprise distributes from or to. */
+    distributionPoints: LngLat[] = [];
+    /** The whole area it delivers to (Polygon or MultiPolygon). */
+    deliveryArea: Geometry | null = null;
 
     static fromData(data: OrganizationData, links: Partial<EnterpriseLinks> = {}, images: string[] = []): Enterprise {
         const enterprise = new Enterprise();
@@ -82,6 +97,10 @@ export class Enterprise {
         enterprise.affiliatedIds = data.affiliatedIds;
         enterprise.certificationIds = data.certificationIds;
         enterprise.customerCategoryIds = data.customerCategoryIds;
+        enterprise.distributionPoints = (data.distributionPoints ?? []).flatMap(
+            (position) => Geometry.toLngLat(position) ?? [],
+        );
+        enterprise.deliveryArea = Geometry.area(data.totalDeliveryArea);
         enterprise.images = images;
 
         enterprise.addresses = links.addresses ?? [];
@@ -90,6 +109,10 @@ export class Enterprise {
         enterprise.socialMedia = links.socialMedia ?? [];
         enterprise.services = links.services ?? [];
         enterprise.places = links.places ?? [];
+        enterprise.templateSaleSessions = links.templateSaleSessions ?? [];
+        enterprise.organizationCategories = links.categories ?? [];
+        enterprise.categories = enterprise.organizationCategories.map((category) => category.name).filter(Boolean);
+        enterprise.certifications = links.certifications ?? [];
         enterprise.saleSessions = enterprise.places.flatMap((place) => place.saleSessions);
         enterprise.coordinations = links.coordinations ?? [];
         enterprise.shippingOptions = unique([

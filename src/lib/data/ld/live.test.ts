@@ -23,5 +23,12 @@ describe.skipIf(!process.env.LIVE)(`live graph from ${HOST}`, () => {
         expect(directory.products.length).toBe(linked);
         expect(graph.catalogItems.filter((item) => item.productId && !directory.product(item.productId))).toEqual([]);
         expect(graph.saleSessions.filter((session) => !directory.place(session.placeId))).toEqual([]);
+
+        // Categories, certifications, vevents and features all resolve.
+        const categoryIds = graph.organizations.flatMap((organization) => organization.categoryIds);
+        expect(directory.enterprises.flatMap((enterprise) => enterprise.organizationCategories).length).toBeGreaterThanOrEqual(categoryIds.length);
+        expect(graph.certifications.filter((certification) => !directory.enterprise(certification.organizationId))).toEqual([]);
+        expect(directory.templateSaleSessions.filter((template) => !template.vevent?.recurrence)).toEqual([]);
+        expect(graph.places.filter((place) => place.featureId && !directory.place(place.$id)?.geometry)).toEqual([]);
     });
 });

@@ -2,7 +2,11 @@
 // trimmed to one enterprise. Keeps the server's quirks: literal "dfc-b:" keys, links as
 // nested containers / single stubs / plain arrays / null, address ids under
 // /enterprise_addresses/ inside /organization_addresses/, and service ids without a
-// trailing slash in one place and with one in another.
+// trailing slash in one place and with one in another. From Dec 2026: categories,
+// certifications (linked only from the certification here), vevents (one @id without a
+// trailing slash), a GeoJSON feature whose embedded geometry stub carries `permissions`,
+// points as "lng, lat" strings, and distribution points as nested arrays. /polygons/ is
+// empty on the server, so its record is a guess at the GeoJSON-LD shape.
 
 const CONTEXT = "https://cdn.startinblox.com/owl/context.jsonld";
 const H = "https://data.test";
@@ -53,6 +57,11 @@ export function sioldata(): Record<string, Record<string, unknown> & { "ldp:cont
                 "dfc-b:affiliatedTo": nested("organizations/6/affiliated_to/", []),
                 "dfc-b:isCertifiedBy": nested("organizations/6/certifications/", []),
                 "dfc-b:defines": [],
+                org_categories: nested("organizations/6/org_categories/", [
+                    stub("organizationcategorys/2/", "lwa:OrganizationCategory"),
+                ]),
+                distribution_points: [[-2.3618954, 51.3759993]],
+                total_delivery_area: [],
             },
         ]),
         addresses: container(`${H}/organization_addresses/`, [
@@ -114,6 +123,8 @@ export function sioldata(): Record<string, Record<string, unknown> & { "ldp:cont
                 "dfc-b:URL": "https://blackdown.example/shop",
                 "dfc-b:hasAddress": stub("physicalplaceaddresss/1/", "dfc-b:Address"),
                 "dfc-b:hasMainContact": null,
+                "dfc-b:hasGeoJsonFeature": stub("geofeature/1", "geojson:Feature"),
+                is_virtual: false,
                 "dfc-b:hosts": [stub("salesessions/1/", "dfc-b:SaleSession")],
                 template_sale_sessions: [stub("templatesalesessions/1/", "dfc-b:TemplateSaleSession")],
             },
@@ -122,6 +133,8 @@ export function sioldata(): Record<string, Record<string, unknown> & { "ldp:cont
                 "@type": "dfc-b:PhysicalPlace",
                 "dfc-b:name": "Online Shop",
                 "dfc-b:hasAddress": null,
+                "dfc-b:hasGeoJsonFeature": null,
+                is_virtual: true,
                 "dfc-b:hosts": [],
                 template_sale_sessions: [],
             },
@@ -155,7 +168,7 @@ export function sioldata(): Record<string, Record<string, unknown> & { "ldp:cont
                 "@type": "dfc-b:TemplateSaleSession",
                 "dfc-b:isTemplateSaleSessionOf": stub("organizations/6/", "dfc-b:Organization"),
                 "dfc-b:hostedAt": stub("physicalplaces/5/", "dfc-b:PhysicalPlace"),
-                "dfc-b:occursAt": null,
+                "dfc-b:occursAt": stub("vevents/3", "cal:Vevent"),
             },
         ]),
         shippingOptions: container(`${H}/shippingoptions/`, [
@@ -185,6 +198,79 @@ export function sioldata(): Record<string, Record<string, unknown> & { "ldp:cont
                 "dfc-b:familyName": "Admin",
                 "dfc-b:email": null,
                 "dfc-b:mainContactOf": nested("persons/1/places/", []),
+                "dfc-b:isMemberOf": [],
+                "ofn:logo_url": "https://img.test/carrot.png",
+                "ofn:promo_image_url": null,
+            },
+        ]),
+        organizationCategories: container(`${H}/organizationcategorys/`, [
+            {
+                "@id": `${H}/organizationcategorys/1/`,
+                "@type": "lwa:OrganizationCategory",
+                "dfc-b:name": "Grains & Cereals",
+                organizations: nested("organizationcategorys/1/organizations/", []),
+            },
+            {
+                "@id": `${H}/organizationcategorys/2/`,
+                "@type": "lwa:OrganizationCategory",
+                "dfc-b:name": "Fruits",
+                organizations: nested("organizationcategorys/2/organizations/", [
+                    stub("organizations/6/", "dfc-b:Organization"),
+                ]),
+            },
+            {
+                "@id": `${H}/organizationcategorys/3/`,
+                "@type": "lwa:OrganizationCategory",
+                "dfc-b:name": "Eggs",
+                // Linked from this end only
+                organizations: nested("organizationcategorys/3/organizations/", [
+                    stub("organizations/6/", "dfc-b:Organization"),
+                ]),
+            },
+        ]),
+        certifications: container(`${H}/certifications/`, [
+            {
+                "@id": `${H}/certifications/1/`,
+                "@type": "dfc-b:Certification",
+                "dfc-b:certifies": stub("organizations/6/", "dfc-b:Organization"),
+                "dfc-b:operatorid": "GB-ORG-05",
+                "dfc-b:certificationScore": "",
+                "dfc-b:certiferReference": "AB25822",
+            },
+        ]),
+        vevents: container(`${H}/vevents/`, [
+            {
+                "@id": `${H}/vevents/3`,
+                "@type": "cal:Vevent",
+                "ical:dtstart": "2026-11-28T09:00:00Z",
+                "ical:dtend": "2026-11-28T15:00:00Z",
+                "ical:rrule": "FREQ=WEEKLY;BYDAY=SA",
+                "dfc-b:occursAt": `${H}/templatesalesessions/1/`,
+                "dfc-b:hasTemplateSaleSession": [stub("templatesalesessions/1/", "dfc-b:TemplateSaleSession")],
+            },
+        ]),
+        features: container(`${H}/geofeatures/`, [
+            {
+                "@id": `${H}/geofeature/1`,
+                "@type": "geojson:Feature",
+                "geojson:geometry": { ...stub("points/1/", "geojson:Point"), permissions: ["view"] },
+            },
+        ]),
+        points: container(`${H}/points/`, [
+            { "@id": `${H}/points/1/`, "@type": "geojson:Point", "geojson:coordinates": "-2.3618954, 51.3759993" },
+        ]),
+        polygons: container(`${H}/polygons/`, [
+            {
+                "@id": `${H}/polygons/1/`,
+                "@type": "geojson:Polygon",
+                "geojson:coordinates": [
+                    [
+                        [-2.4, 51.3],
+                        [-2.3, 51.3],
+                        [-2.3, 51.4],
+                        [-2.4, 51.3],
+                    ],
+                ],
             },
         ]),
     };

@@ -6,6 +6,9 @@ import type { Product } from "./product";
 export class CatalogItem {
     id: string = "";
     sku: string = "";
+    /** Free-text extra availability, e.g. "Fridays only". */
+    extraAvailabilityTime: string = "";
+    extraDeliveryCondition: string = "";
     stock: number | null = null;
     product: Product | null = null;
     offers: Offer[] = [];
@@ -14,6 +17,8 @@ export class CatalogItem {
         const item = new CatalogItem();
         item.id = data.$id;
         item.sku = data.sku ?? "";
+        item.extraAvailabilityTime = data.extraAvailabilityTime ?? "";
+        item.extraDeliveryCondition = data.extraDeliveryCondition ?? "";
         item.stock = data.stock;
         item.product = product;
         item.offers = offers;

@@ -262,9 +262,18 @@ function slugId(record: DemoRecord): string {
     return `${BASE}/${record.slug}`;
 }
 
-/** The demo records as a graph: one organisation and one address each, nothing else. */
+const CATEGORIES = ["Bakery", "Pastries", "Bread"];
+const categoryId = (name: string) => `https://demo.enterprise-directory.invalid/organizationcategorys/${name.toLowerCase()}`;
+
+/** The demo records as a graph: one organisation and one address each, in every bakery category. */
 export function ukEnterpriseGraph(): GraphData {
     const graph = emptyGraph();
+
+    graph.organizationCategories = CATEGORIES.map((name) => ({
+        $id: categoryId(name),
+        name,
+        organizationIds: records.map(slugId),
+    }));
 
     for (const record of records) {
         const id = slugId(record);
@@ -306,6 +315,9 @@ export function ukEnterpriseGraph(): GraphData {
             affiliatedIds: [],
             certificationIds: [],
             customerCategoryIds: [],
+            categoryIds: CATEGORIES.map(categoryId),
+            distributionPoints: [],
+            totalDeliveryArea: null,
         });
     }
 

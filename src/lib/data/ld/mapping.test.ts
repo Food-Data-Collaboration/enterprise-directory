@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { coordinates } from "./jsonld";
 import { emptyGraph, mapGraph } from "./mapping";
 import { container, sioldata } from "./__fixtures__/sioldata";
 
@@ -86,6 +87,68 @@ describe("mapGraph", () => {
         const mapped = mapGraph(Object.values(data));
         expect(mapped.organizations).toHaveLength(1);
         expect(mapped.persons.map((person) => person.firstName).sort()).toEqual(["Carrot", "Not an organisation"]);
+    });
+
+    it("maps the new organisation, place, person and catalog item fields", () => {
+        const data = graph();
+        const [farmGate, online] = data.places;
+
+        expect(data.organizations[0]).toMatchObject({
+            categoryIds: ["https://data.test/organizationcategorys/2/"],
+            certificationIds: [],
+            distributionPoints: [[-2.3618954, 51.3759993]],
+            totalDeliveryArea: [],
+        });
+        expect(farmGate).toMatchObject({ isVirtual: false, featureId: "https://data.test/geofeature/1" });
+        expect(online).toMatchObject({ isVirtual: true, featureId: null });
+        expect(data.persons[0]).toMatchObject({ logoUrl: "https://img.test/carrot.png", promoImage: null, organizationIds: [] });
+        expect(data.catalogItems[0]).toMatchObject({ extraAvailabilityTime: null, extraDeliveryCondition: null });
+    });
+
+    it("maps organisation categories, certifications and vevents", () => {
+        const data = graph();
+
+        expect(data.organizationCategories.map((category) => [category.name, category.organizationIds.length])).toEqual([
+            ["Grains & Cereals", 0],
+            ["Fruits", 1],
+            ["Eggs", 1],
+        ]);
+        expect(data.certifications[0]).toMatchObject({
+            operatorId: "GB-ORG-05",
+            certifierReference: "AB25822",
+            score: "",
+            organizationId: "https://data.test/organizations/6/",
+        });
+        expect(data.vevents[0]).toMatchObject({
+            $id: "https://data.test/vevents/3",
+            start: "2026-11-28T09:00:00Z",
+            rrule: "FREQ=WEEKLY;BYDAY=SA",
+            templateSaleSessionIds: ["https://data.test/templatesalesessions/1/"],
+        });
+        expect(data.templateSaleSessions[0].veventId).toBe("https://data.test/vevents/3");
+    });
+
+    it("maps features and every geometry kind into one list", () => {
+        const data = graph();
+
+        expect(data.features[0].geometryId).toBe("https://data.test/points/1/");
+        expect(data.geometries.map((geometry) => geometry.kind)).toEqual(["geojson:Point", "geojson:Polygon"]);
+        // The full /points/ record wins over the feature's stub, which only adds `permissions`.
+        expect(data.geometries[0].coordinates).toEqual([-2.3618954, 51.3759993]);
+        expect(data.geometries[1].coordinates).toHaveLength(1);
+    });
+
+    it("reads coordinates from arrays, JSON strings and \"lng, lat\" strings", () => {
+        expect(coordinates("-2.36, 51.37")).toEqual([-2.36, 51.37]);
+        expect(coordinates("-2.36 51.37")).toEqual([-2.36, 51.37]);
+        expect(coordinates("[[-2.36, 51.37], [0, 1]]")).toEqual([
+            [-2.36, 51.37],
+            [0, 1],
+        ]);
+        expect(coordinates([["-2.36", "51.37"]])).toEqual([[-2.36, 51.37]]);
+        expect(coordinates({ "@list": [1, 2] })).toEqual([1, 2]);
+        expect(coordinates([])).toEqual([]);
+        for (const bad of [null, "", "nope", "1", [[1, "x"]], "[oops", true]) expect(coordinates(bad)).toBeNull();
     });
 
     it("tolerates missing and malformed containers", () => {
