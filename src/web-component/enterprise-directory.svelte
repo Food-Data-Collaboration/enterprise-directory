@@ -72,8 +72,8 @@
         installFont();
 
         userState.init(
-            enterpriseSource.fetchEnterprises(),
-            enterpriseSource.cached?.() ?? null,
+            enterpriseSource.fetchDirectory(),
+            enterpriseSource.cachedDirectory?.() ?? null,
         );
 
         const host = (layout.getRootNode() as ShadowRoot).host;

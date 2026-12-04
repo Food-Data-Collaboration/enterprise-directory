@@ -17,6 +17,8 @@ import {
     type ModeView,
     type Responsive,
 } from "./display_mode";
+import type { Service } from "./service";
+import type { Directory } from "./directory";
 
 const PRODUCTS_ENABLED = ENABLE_PRODUCTS === "true";
 
@@ -30,6 +32,7 @@ export class DirectoryState {
     hasFetchedEnterprises = $state(false);
     showFilters = $state(false);
     filters = new FilterState();
+    serviceOptions: Service[] = $state([]);
     activeFilters: number = $derived(this.filters.categories.length + this.filters.services.length + this.filters.howtobuy.length + this.filters.delivery.length + this.filters.certifications.length);
     activeTab = $state<Tabs>("Map");
     mapView: MapView | null = null;
@@ -81,19 +84,13 @@ export class DirectoryState {
         };
     }
 
-    init(enterprisesPromise: Promise<Enterprise[]>, cached: Enterprise[] | null = null) {
-        if (cached?.length) {
-            this.enterprises = cached;
-            this.products = cached.flatMap((e) => e.products);
-        }
+    init(directoryPromise: Promise<Directory>, cached: Directory | null = null) {
+        if (cached?.enterprises.length) this.#load(cached);
 
-        this.isLoadingEnterprises = !cached?.length;
+        this.isLoadingEnterprises = !cached?.enterprises.length;
 
-        enterprisesPromise
-            .then((enterprises) => {
-                this.enterprises = enterprises;
-                this.products = enterprises.flatMap((e) => e.products);
-            })
+        directoryPromise
+            .then((directory) => this.#load(directory))
             .catch((error: Error) => {
                 analytics.catch(error);
             })
@@ -101,6 +98,12 @@ export class DirectoryState {
                 this.isLoadingEnterprises = false;
                 this.hasFetchedEnterprises = true;
             });
+    }
+
+    #load(directory: Directory) {
+        this.enterprises = directory.enterprises;
+        this.products = directory.enterprises.flatMap((e) => e.products);
+        this.serviceOptions = directory.services.toSorted((a, b) => a.name.localeCompare(b.name));
     }
 }
 

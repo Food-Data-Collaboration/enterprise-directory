@@ -57,7 +57,9 @@
                 controller.signal,
             );
             if (controller.signal.aborted) return;
-            analytics.track("location_searched", { result_count: found.length });
+            analytics.track("location_searched", {
+                result_count: found.length,
+            });
 
             results = found;
             searchStatus = found.length ? "idle" : "empty";
@@ -95,7 +97,8 @@
         if (event.key === "ArrowDown" || event.key === "ArrowUp") {
             event.preventDefault();
             const step = event.key === "ArrowDown" ? 1 : -1;
-            activeIndex = (activeIndex + step + results.length) % results.length;
+            activeIndex =
+                (activeIndex + step + results.length) % results.length;
         }
     }
 
@@ -376,9 +379,10 @@
                 display: flex;
                 justify-content: center;
                 align-items: center;
-                gap: $gap-xxsmall;
+                gap: $gap-xsmall;
+                line-height: 1rem;
                 right: $gap;
-                padding: $gap-small;
+                padding: $gap;
                 background-color: $white;
                 border-radius: $radius-full;
                 outline-offset: -4px;

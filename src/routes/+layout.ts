@@ -3,10 +3,10 @@ import { browser } from '$app/env';
 import { enterpriseSource } from '$lib/data';
 
 export const load: LayoutLoad = async ({ fetch }) => {
-	if (!browser) return { enterprisePromise: null, cachedEnterprises: null };
+	if (!browser) return { directoryPromise: null, cachedDirectory: null };
 
 	return {
-		enterprisePromise: enterpriseSource.fetchEnterprises(fetch),
-		cachedEnterprises: enterpriseSource.cached?.() ?? null
+		directoryPromise: enterpriseSource.fetchDirectory(fetch),
+		cachedDirectory: enterpriseSource.cachedDirectory?.() ?? null
 	};
 };

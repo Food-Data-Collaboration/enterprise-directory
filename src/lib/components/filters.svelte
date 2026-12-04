@@ -1,21 +1,22 @@
 <script lang="ts">
-    import { FilterState } from "$lib/models/filter_state.svelte";
     import { ArrowRight, X } from "@lucide/svelte";
     import ButtonCheckbox from "./ui/button_checkbox.svelte";
+    import Dropdown, { type DropdownOption } from "./ui/dropdown.svelte";
     import { analytics } from "$lib/analytics";
 
     import { getDirectoryState } from "$lib/models/directory_state.svelte";
     const userState = getDirectoryState();
 
-    let filters: FilterState = new FilterState();
     let categories: { name: string; value: string }[] = [
         { name: "Fruit & Veg", value: "1" },
         { name: "Meat", value: "2" },
     ];
-    let services: { name: string; value: string }[] = [
-        { name: "Fruit & Veg", value: "1" },
-        { name: "Meat", value: "2" },
-    ];
+    const serviceOptions: DropdownOption[] = $derived(
+        userState.serviceOptions.map((service) => ({
+            key: service.id,
+            value: service.name,
+        })),
+    );
     let howtobuys: { name: string; value: string }[] = [
         { name: "Fruit & Veg", value: "1" },
         { name: "Meat", value: "2" },
@@ -30,7 +31,7 @@
     ];
 
     function clearFilters() {
-        filters.reset();
+        userState.filters.reset();
         analytics.track("filters_cleared");
     }
 </script>
@@ -45,7 +46,7 @@
             >
                 <X size="32" />
             </button>
-            <h2>Filter</h2>
+            <h2>Filter producers</h2>
             <button id="clear-filters" class="btn" onclick={clearFilters}>
                 Clear all
             </button>
@@ -53,7 +54,7 @@
     </header>
 
     <div id="filter-grid">
-        <details id="categories" name="filter-group">
+        <details id="categories">
             <summary>
                 <p>Category</p>
                 <div>
@@ -75,7 +76,7 @@
                 {/each}
             </div>
         </details>
-        <details id="services" name="filter-group">
+        <details id="services">
             <summary>
                 <p>Services</p>
                 <div>
@@ -85,19 +86,14 @@
                     <span><ArrowRight /></span>
                 </div>
             </summary>
-            <div class="toggles">
-                {#each services as service (service.name)}
-                    <ButtonCheckbox
-                        id={"s1" + service.name}
-                        name={"s1" + service.name}
-                        value={service.value}
-                        label={service.name}
-                        bind:binding={userState.filters.services}
-                    />
-                {/each}
-            </div>
+            <Dropdown
+                options={serviceOptions}
+                placeholder="Search for services"
+                multiple
+                bind:selected={userState.filters.services}
+            />
         </details>
-        <details id="howtobuy" name="filter-group">
+        <details id="howtobuy">
             <summary>
                 <p>How to buy</p>
                 <div>
@@ -123,7 +119,7 @@
             </div>
         </details>
 
-        <details id="deliveries" name="filter-group">
+        <details id="deliveries">
             <summary>
                 <p>Delivery & collection</p>
                 <div>
@@ -148,7 +144,7 @@
                 {/each}
             </div>
         </details>
-        <details id="certifications" name="filter-group">
+        <details id="certifications">
             <summary>
                 <p>Certification</p>
                 <div>
@@ -195,28 +191,33 @@
             border-radius: $radius-small;
         }
 
+        h2 {
+            font-weight: 500;
+        }
+
         #filter-grid {
             display: grid;
             grid-template-columns: 1fr;
             grid-template-rows: auto auto;
+            gap: $gap-small;
         }
     }
 
     details {
         display: flex;
         flex-direction: column;
-        border-bottom: 1px solid $white;
         overflow: hidden;
-        padding: $gap;
         gap: 0;
+        background-color: $light-black;
+        border-radius: $radius-small;
 
-        &::details-content {
-            transition:
-                height 0.3s ease,
-                opacity 0.3s ease;
-            height: 0;
-            opacity: 0;
-        }
+        // &::details-content {
+        //     transition:
+        //         height 0.3s ease,
+        //         opacity 0.3s ease;
+        //     height: 0;
+        //     opacity: 0;
+        // }
 
         div:not(.toggles) {
             display: flex;
@@ -245,6 +246,10 @@
             display: flex;
             justify-content: space-between;
             align-items: center;
+            padding: $gap;
+            line-height: 24px;
+            letter-spacing: 0.5px;
+            user-select: none;
 
             div {
                 display: flex;
@@ -257,11 +262,19 @@
         }
 
         &[open] {
+            border: 1px solid $primary-mid;
+            color: $primary-mid;
             gap: $gap-xsmall;
+
+            // Let the services dropdown's menu extend past the panel row.
+            &#services {
+                overflow: visible;
+            }
 
             &::details-content {
                 height: auto;
                 opacity: 1;
+                padding: 0 $gap $gap $gap;
             }
 
             summary span {
@@ -291,8 +304,11 @@
             flex-direction: row;
             justify-content: space-between;
 
-            @include from($breakpoint-medium) {
-                display: none;
+            #close-filters {
+                display: block;
+                @include from($breakpoint-medium) {
+                    display: none;
+                }
             }
         }
     }

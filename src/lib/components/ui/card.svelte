@@ -24,15 +24,13 @@
         children: Snippet;
     } = $props();
 
-    const defaultImage = "";
+    const defaultImage = "~/src/lib/assets/favicon.svg";
 </script>
 
 <div class:landscape class="card">
-    <!-- {#if image} -->
     <div class="card-image">
         <img src={image ?? defaultImage} alt={title + " marketing image"} />
     </div>
-    <!-- {/if} -->
     <section>
         {#if link}
             <a

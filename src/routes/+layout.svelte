@@ -13,8 +13,8 @@
 	const userState = setDirectoryState(new DirectoryState());
 
 	$effect(() => {
-		if (data.enterprisePromise)
-			userState.init(data.enterprisePromise, data.cachedEnterprises);
+		if (data.directoryPromise)
+			userState.init(data.directoryPromise, data.cachedDirectory);
 	});
 </script>
 
