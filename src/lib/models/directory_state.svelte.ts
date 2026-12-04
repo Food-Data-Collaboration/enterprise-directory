@@ -8,6 +8,7 @@ import { analytics } from "$lib/analytics";
 import type { Product } from "./product";
 import type { MapView } from "$lib/map/enterprise_map";
 import type { GeoSearchResult } from "$lib/map/geosearch";
+import { enterprisesWithin, type Bounds } from "$lib/map/config";
 import { DISPLAY_MODE, DISPLAY_MODE_MOBILE, ENABLE_PRODUCTS } from "$app/env/public";
 import {
     DEFAULT_DISPLAY_MODE,
@@ -29,7 +30,6 @@ export class DirectoryState {
     filters = new FilterState();
     enterprises = $state<Enterprise[]>([]);
     matchedEnterprises: Enterprise[] = $derived(filterEnterprises(this.enterprises, this.filters));
-    visibleEnterprises: Enterprise[] = $derived([]);
     products = $state<Product[]>([]);
     selectedEnterprise = $state<Enterprise | null>(null);
     selectedProduct = $state<Product | null>(null);
@@ -43,6 +43,8 @@ export class DirectoryState {
     activeFilters: number = $derived(activeFilterCount(this.filters));
     activeTab = $state<Tabs>("Map");
     mapView: MapView | null = null;
+    /** The map's visible area, reported by map.svelte; null when there's no map. */
+    mapBounds = $state.raw<Bounds | null>(null);
     mapFocus = $state.raw<GeoSearchResult | null>(null);
     displayMode = $state<DisplayMode>(DEFAULT_DISPLAY_MODE);
     displayModeMobile = $state<DisplayMode>(DEFAULT_DISPLAY_MODE);
@@ -65,6 +67,16 @@ export class DirectoryState {
         mobile: viewFor(this.displayModeMobile, this.activeTab, PRODUCTS_ENABLED),
     });
     readonly current: ModeView = $derived(this.isMobile ? this.views.mobile : this.views.desktop);
+    /**
+     * Filtered enterprises inside the visible map area, clustered ones included. All filtered
+     * enterprises while the map is hidden or hasn't reported an area. Declared after `current`,
+     * which it reads.
+     */
+    visibleEnterprises: Enterprise[] = $derived(
+        this.mapBounds && this.current.mapVisible
+            ? enterprisesWithin(this.matchedEnterprises, this.mapBounds)
+            : this.matchedEnterprises,
+    );
     readonly mode: DisplayMode = $derived(this.current.mode);
     readonly tabs: Tabs[] = $derived(this.current.tabs);
     readonly visibleTab: Tabs = $derived(this.current.visibleTab);

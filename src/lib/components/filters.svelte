@@ -38,6 +38,7 @@
 </script>
 
 <div id="filters">
+    <p>{userState.visibleEnterprises.length} visible</p>
     <header>
         <div id="head-title">
             <button

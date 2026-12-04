@@ -2,13 +2,16 @@ import type { Enterprise } from "$lib/models/enterprise";
 
 export type LngLat = { lng: number; lat: number };
 
+/** South-west and north-east corners. */
+export type Bounds = [sw: LngLat, ne: LngLat];
+
 export interface MapConfig {
     style: string;
     centre: LngLat;
     zoom?: number;
     minZoom?: number;
     maxZoom?: number;
-    bounds?: [LngLat, LngLat];
+    bounds?: Bounds;
     clusterRadius: number;
     clusterMaxZoom: number;
 }
@@ -60,4 +63,15 @@ export function mappableEnterprises(
         const lnglat = enterprise.addresses[0]?.lnglat;
         return lnglat ? [{ enterprise, lnglat }] : [];
     });
+}
+
+/**
+ * The enterprises whose pin location is inside the bounds, edges included, in input order.
+ * Enterprises without coordinates have no pin, so they're never inside. The map's maxBounds
+ * keep it well away from the antimeridian, so bounds never wrap.
+ */
+export function enterprisesWithin(enterprises: Enterprise[], [sw, ne]: Bounds): Enterprise[] {
+    return mappableEnterprises(enterprises)
+        .filter(({ lnglat: { lng, lat } }) => lng >= sw.lng && lng <= ne.lng && lat >= sw.lat && lat <= ne.lat)
+        .map(({ enterprise }) => enterprise);
 }

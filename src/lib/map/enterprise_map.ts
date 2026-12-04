@@ -12,7 +12,7 @@ import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 // MapLibre's CSS in its shadow root instead (styles.web-component.ts).
 import "maplibre-gl/dist/maplibre-gl.css";
 import type { Enterprise } from "$lib/models/enterprise";
-import type { LngLat, MapConfig } from "./config";
+import type { Bounds, LngLat, MapConfig } from "./config";
 import { EnterpriseClusters, type MapItem } from "./clusters";
 
 setWorkerUrl(workerUrl);
@@ -36,6 +36,8 @@ export interface EnterpriseMapOptions {
     onIdle?: () => void;
     initialView?: MapView;
     onViewChange?: (view: MapView) => void;
+    /** The visible area: on load, after each move or zoom ends, and on resize. */
+    onBoundsChange?: (bounds: Bounds) => void;
 }
 
 interface PlacedMarker {
@@ -46,7 +48,7 @@ interface PlacedMarker {
 const FOCUS_ZOOM = 12;
 const IDLE_FALLBACK_MS = 5000;
 
-const toBounds = ([sw, ne]: [LngLat, LngLat]): LngLatBoundsLike => [
+const toBounds = ([sw, ne]: Bounds): LngLatBoundsLike => [
     [sw.lng, sw.lat],
     [ne.lng, ne.lat],
 ];
@@ -123,6 +125,14 @@ export class EnterpriseMap {
             this.#map.on("moveend", () => onViewChange(this.getView()));
         }
 
+        if (options.onBoundsChange) {
+            const onBoundsChange = options.onBoundsChange;
+            const report = () => onBoundsChange(this.getBounds());
+            this.#map.on("load", report);
+            this.#map.on("moveend", report);
+            this.#map.on("resize", report);
+        }
+
         this.#resizeObserver.observe(container);
     }
 
@@ -131,13 +141,23 @@ export class EnterpriseMap {
         return { center: { lng, lat }, zoom: this.#map.getZoom() };
     }
 
+    getBounds(): Bounds {
+        const bounds = this.#map.getBounds();
+        const sw = bounds.getSouthWest();
+        const ne = bounds.getNorthEast();
+        return [
+            { lng: sw.lng, lat: sw.lat },
+            { lng: ne.lng, lat: ne.lat },
+        ];
+    }
+
     setEnterprises(enterprises: Enterprise[]): void {
         this.#clusters.load(enterprises);
         this.#clearMarkers();
         this.#syncMarkers();
     }
 
-    focus(centre: LngLat, bounds: [LngLat, LngLat] | null = null): void {
+    focus(centre: LngLat, bounds: Bounds | null = null): void {
         if (bounds) {
             this.#map.fitBounds(toBounds(bounds), { maxZoom: FOCUS_ZOOM });
         } else {

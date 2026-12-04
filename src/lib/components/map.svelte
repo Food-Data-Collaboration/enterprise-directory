@@ -50,6 +50,7 @@
 
         return () => {
             if (map) userState.mapView = map.getView();
+            userState.mapBounds = null;
             map?.destroy();
             map = null;
         };
@@ -65,6 +66,7 @@
                 onIdle: () => (isLoading = false),
                 initialView: userState.mapView ?? undefined,
                 onViewChange: (view) => (userState.mapView = view),
+                onBoundsChange: (bounds) => (userState.mapBounds = bounds),
             });
         });
 
