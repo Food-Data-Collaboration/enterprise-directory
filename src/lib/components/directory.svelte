@@ -21,7 +21,7 @@
     id="directory-view"
     class:hidden-desktop={hidden.desktop}
     class:hidden-mobile={hidden.mobile}
-    class:sidebar={userState.showFilters}
+    class:sidebar={userState.showFilters || userState.sidebarFixed}
 >
     <h2 id="directory-heading">Local Producers</h2>
 
@@ -60,6 +60,11 @@
         flex-direction: column;
         align-items: center;
         gap: $gap-large;
+        margin-top: 92px;
+
+        @include from($breakpoint-medium) {
+            margin-top: 0;
+        }
     }
 
     #directory-heading {

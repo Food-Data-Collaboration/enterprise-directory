@@ -3,6 +3,7 @@
     import Filters from "./filters.svelte";
     import Map from "./map.svelte";
     import Directory from "./directory.svelte";
+    import Header from "./header.svelte";
     import type { Responsive } from "$lib/models/display_mode";
     import { getDirectoryState } from "$lib/models/directory_state.svelte";
 
@@ -21,49 +22,93 @@
     });
 </script>
 
-<main>
-    <aside class:hide={!userState.showFilters}>
-        <Filters />
-    </aside>
-    <section
-        class:stacked-desktop={desktop.mode === "stacked"}
-        class:stacked-mobile={mobile.mode === "stacked"}
-    >
-        {#if either((view) => view.showMap)}
-            <Map
-                hidden={both((view) => !view.mapVisible)}
-                stacked={both((view) => view.mode === "stacked")}
-            />
-        {/if}
-        <hr />
-        {#if either((view) => view.showDirectory)}
-            <Directory hidden={both((view) => !view.directoryVisible)} />
-        {/if}
-    </section>
-</main>
+<div
+    class="directory-layout"
+    class:sidebar-open-desktop={userState.hasSidebar &&
+        (userState.showFilters || userState.sidebarFixed)}
+>
+    {#if userState.hasSidebar}
+        <aside
+            class:hide-mobile={!userState.showFilters}
+            class:hide-desktop={!userState.showFilters &&
+                !userState.sidebarFixed}
+        >
+            <Filters />
+        </aside>
+    {/if}
+    <main>
+        <Header />
+        <section
+            class:stacked-desktop={desktop.mode === "stacked"}
+            class:stacked-mobile={mobile.mode === "stacked"}
+        >
+            {#if either((view) => view.showMap)}
+                <Map
+                    hidden={both((view) => !view.mapVisible)}
+                    stacked={both((view) => view.mode === "stacked")}
+                />
+            {/if}
+            <hr />
+            {#if either((view) => view.showDirectory)}
+                <Directory hidden={both((view) => !view.directoryVisible)} />
+            {/if}
+        </section>
+    </main>
+</div>
 
 <style lang="scss">
-    main {
+    // Sidebar | content. The sidebar runs edge to edge (top, bottom, left); the header and
+    // map/directory share the column beside it.
+    .directory-layout {
+        // Fixed-position children (the map) inset themselves by this on desktop.
+        --ed-sidebar-offset: 0px;
         position: relative;
         display: flex;
-        flex-grow: 1;
         flex-direction: row;
-        gap: $gap;
-        margin: calc(($gap * -2) - 48px) calc($gap * -1);
+        flex-grow: 1;
+
+        @include web-app {
+            min-height: 100vh;
+        }
 
         @include web-component {
             min-height: 0;
         }
 
         @include from($breakpoint-medium) {
-            gap: 0;
-            margin: 0 calc(-1 * $gap);
+            &.sidebar-open-desktop {
+                --ed-sidebar-offset: #{$sidebar-width-large};
+            }
+        }
+    }
+
+    main {
+        position: relative;
+        // Keep the header's z-index scoped here, so the mobile filter overlay covers it.
+        isolation: isolate;
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        gap: $gap;
+        min-width: 0;
+        padding: $gap;
+
+        @include web-component {
+            min-height: 0;
+            overflow-y: auto;
         }
 
         section {
             display: grid;
-            flex: 1;
+            flex-grow: 1;
             min-width: 0;
+            // Mobile: slide up under the header so the map sits behind it. Top only — a
+            // negative bottom margin would let the section grow past the viewport.
+            margin: calc(($gap * -2) - 48px) calc($gap * -1) 0;
+
+            @include from($breakpoint-medium) {
+                margin: 0 calc(-1 * $gap);
+            }
 
             hr {
                 display: block;
@@ -96,47 +141,60 @@
                 }
             }
         }
+    }
 
-        aside {
-            position: fixed;
-            display: flex;
-            flex-shrink: 0;
-            inset: 0;
-            z-index: 5;
-            background-color: $transparent;
-            width: 100%;
-            transition: all 200ms ease-in-out;
-            content-visibility: visible;
+    aside {
+        position: fixed;
+        display: flex;
+        flex-shrink: 0;
+        inset: 0;
+        z-index: 5;
+        background-color: $transparent;
+        width: 100%;
+        // Only animate the slide. Animating size (the old `all`) let the in-flow desktop
+        // sidebar lag behind window resizes and stretch the page, causing scrollbars.
+        transition:
+            transform 200ms ease-in-out,
+            margin-left 200ms ease-in-out;
+        content-visibility: visible;
+
+        @include web-component {
+            z-index: 3;
+        }
+
+        @include from($breakpoint-medium) {
+            position: sticky;
+            top: 0;
+            align-self: flex-start;
+            width: calc($sidebar-width-large);
+            height: 100vh;
 
             @include web-component {
-                z-index: 3;
+                position: relative;
+                align-self: stretch;
+                height: auto;
             }
+        }
 
-            @include from($breakpoint-medium) {
-                position: sticky;
-                top: 16px;
-                width: calc($sidebar-width-large + $gap);
-                max-height: calc(100vh - (2 * $gap));
-                margin: 0 0 0 $gap;
+        @include responsive-class(hide) {
+            content-visibility: hidden;
+        }
 
-                @include web-component {
-                    max-height: 100%;
-                }
-            }
-
-            &.hide {
+        // Mobile: a fixed overlay, slid off-screen.
+        @include until($breakpoint-medium) {
+            &.hide-mobile {
                 transform: translateX(-100vw);
-                width: 0;
-                margin: 0;
-                content-visibility: hidden;
 
                 @include web-component {
                     transform: translateX(-100cqw);
                 }
+            }
+        }
 
-                @include from($breakpoint-medium) {
-                    transform: translateX(-($sidebar-width-large + $gap));
-                }
+        // Desktop: in flow, so pull it out of the row with a margin; its width never changes.
+        @include from($breakpoint-medium) {
+            &.hide-desktop {
+                margin-left: -$sidebar-width-large;
             }
         }
     }

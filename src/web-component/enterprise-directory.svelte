@@ -19,7 +19,6 @@
 />
 
 <script lang="ts">
-    import Header from "$lib/components/header.svelte";
     import {
         DirectoryState,
         setDirectoryState,
@@ -91,7 +90,6 @@
 {@html `<style>${shadowStyles}</style>`}
 
 <div id="layout" bind:this={layout}>
-    <Header />
     {#if userState.selectedEnterprise}
         <Profile
             enterprise={userState.selectedEnterprise}
@@ -123,12 +121,5 @@
         flex-direction: column;
         box-sizing: border-box;
         height: 100%;
-        padding: $gap;
-        gap: $gap;
-
-        @include web-component {
-            min-height: 0;
-            overflow-y: auto;
-        }
     }
 </style>

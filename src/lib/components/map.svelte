@@ -103,16 +103,21 @@
             Loading map...
         </div>
     {/if}
-    <button
-        onclick={() => {
-            const overlay = document.getElementById("directory-heading");
-            if (overlay)
-                overlay.scrollIntoView({
-                    behavior: "smooth",
-                    block: "start",
-                });
-        }}><List size="24" /> List view</button
-    >
+    <!-- Only stacked has a list below the map to scroll to; CSS hides it on desktop. -->
+    {#if stacked.mobile}
+        <button
+            onclick={() => {
+                const overlay = document.getElementById("directory-heading");
+                if (overlay)
+                    overlay.scrollIntoView({
+                        behavior: "smooth",
+                        block: "start",
+                    });
+            }}
+        >
+            <List size="24" /> List view
+        </button>
+    {/if}
 </article>
 
 <style lang="scss">
@@ -146,14 +151,17 @@
             inset: 0;
             z-index: 0;
             opacity: 1;
-            transition: opacity 800ms ease-in-out;
+            transition:
+                opacity 800ms ease-in-out,
+                left 200ms ease-in-out;
 
             &.invisible {
                 opacity: 0;
             }
 
+            // Sit beside the sidebar rather than under it (set by directory_layout).
             @include from($breakpoint-medium) {
-                inset: 0 0 0 (-$gap);
+                inset: 0 0 0 var(--ed-sidebar-offset, 0px);
             }
         }
 

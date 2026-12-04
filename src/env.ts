@@ -106,6 +106,11 @@ export const variables = defineEnvVars({
         static: true,
         schema: optionalString
     },
+    SIDEBAR_STATE: {
+        public: true,
+        static: true,
+        schema: optionalString
+    },
 });
 
 type AssertTrue<T extends true> = T;

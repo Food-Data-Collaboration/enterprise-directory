@@ -140,21 +140,24 @@
 <header>
     <div id="header-main">
         <div id="head-tabs">
-            <button
-                id="filter-menu"
-                aria-label="Filters"
-                title="Filters"
-                placeholder="Find food"
-                class:active={userState.showFilters}
-                class:overlay={showOverlay}
-                onclick={toggleFilters}
-            >
-                <Funnel size="16" />
-                Filter
-                {#if userState.activeFilters > 0}
-                    ({userState.activeFilters})
-                {/if}
-            </button>
+            {#if userState.hasSidebar}
+                <button
+                    id="filter-menu"
+                    aria-label="Filters"
+                    title="Filters"
+                    placeholder="Find food"
+                    class:active={userState.showFilters}
+                    class:overlay={showOverlay}
+                    class:hidden-desktop={userState.sidebarFixed}
+                    onclick={toggleFilters}
+                >
+                    <Funnel size="16" />
+                    Filter
+                    {#if userState.activeFilters > 0}
+                        ({userState.activeFilters})
+                    {/if}
+                </button>
+            {/if}
             <ButtonTabs />
         </div>
         <form
@@ -285,6 +288,8 @@
             #head-search {
                 grid-area: search;
                 position: relative;
+                // Let the grid shrink it below the input's intrinsic width on narrow phones.
+                min-width: 0;
                 display: inline-flex;
                 flex-direction: row;
                 flex: 1;
@@ -403,6 +408,12 @@
 
                 &:focus-visible {
                     outline: 2px solid $secondary;
+                }
+            
+                @include from($breakpoint-medium) {
+                    &.hidden-desktop {
+                        display: none;
+                    }
                 }
             }
         }

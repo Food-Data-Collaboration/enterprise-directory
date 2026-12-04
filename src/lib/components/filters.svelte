@@ -60,9 +60,9 @@
             <summary>
                 <p>Category</p>
                 <div>
-                    {#if userState.filters.categories.length > 0}
+                    <!-- {#if userState.filters.categories.length > 0}
                         {userState.filters.categories.length} selected
-                    {/if}
+                    {/if} -->
                     <span><ArrowRight /></span>
                 </div>
             </summary>
@@ -77,9 +77,9 @@
             <summary>
                 <p>Services</p>
                 <div>
-                    {#if userState.filters.services.length > 0}
+                    <!-- {#if userState.filters.services.length > 0}
                         {userState.filters.services.length} selected
-                    {/if}
+                    {/if} -->
                     <span><ArrowRight /></span>
                 </div>
             </summary>
@@ -94,9 +94,9 @@
             <summary>
                 <p>How to buy</p>
                 <div>
-                    {#if userState.filters.howtobuy.length > 0}
+                    <!-- {#if userState.filters.howtobuy.length > 0}
                         {userState.filters.howtobuy.length} selected
-                    {/if}
+                    {/if} -->
                     <span><ArrowRight /></span>
                 </div>
             </summary>
@@ -120,9 +120,9 @@
             <summary>
                 <p>Delivery & collection</p>
                 <div>
-                    {#if userState.filters.delivery.length > 0}
+                    <!-- {#if userState.filters.delivery.length > 0}
                         {userState.filters.delivery.length} selected
-                    {/if}
+                    {/if} -->
                     <span><ArrowRight /></span>
                 </div>
             </summary>
@@ -145,9 +145,9 @@
             <summary>
                 <p>Certification</p>
                 <div>
-                    {#if userState.filters.certifications.length > 0}
+                    <!-- {#if userState.filters.certifications.length > 0}
                         {userState.filters.certifications.length} selected
-                    {/if}
+                    {/if} -->
                     <span><ArrowRight /></span>
                 </div>
             </summary>
@@ -181,12 +181,8 @@
         width: calc($sidebar-width-large + $gap);
         background-color: $black;
         color: $white;
-        border-radius: none;
+        border-radius: 0;
         box-shadow: $drop-shadow;
-
-        @include from($breakpoint-medium) {
-            border-radius: $radius-small;
-        }
 
         h2 {
             font-weight: 500;
@@ -208,17 +204,9 @@
         background-color: $light-black;
         border-radius: $radius-small;
 
-        // &::details-content {
-        //     transition:
-        //         height 0.3s ease,
-        //         opacity 0.3s ease;
-        //     height: 0;
-        //     opacity: 0;
-        // }
-
         div:not(.toggles) {
             display: flex;
-            flex-direction: row;
+            flex-direction: column;
             gap: $gap;
             color: $medium-gray;
             font-weight: 400;
@@ -250,7 +238,7 @@
 
             div {
                 display: flex;
-                flex-direction: row;
+                flex-direction: column;
             }
         }
 

@@ -1,6 +1,6 @@
 import { createContext } from "svelte";
 import { MediaQuery } from "svelte/reactivity";
-import { BREAKPOINT_MEDIUM } from "$lib/styles/breakpoints";
+import { BREAKPOINT_MOBILE } from "$lib/styles/breakpoints";
 import { FilterState } from "$lib/models/filter_state.svelte";
 import type { Enterprise } from '$lib/models/enterprise';
 import type { Tabs } from "./tabs";
@@ -9,7 +9,8 @@ import type { Product } from "./product";
 import type { MapView } from "$lib/map/enterprise_map";
 import type { GeoSearchResult } from "$lib/map/geosearch";
 import { enterprisesWithin, type Bounds } from "$lib/map/config";
-import { DISPLAY_MODE, DISPLAY_MODE_MOBILE, ENABLE_PRODUCTS } from "$app/env/public";
+import { DISPLAY_MODE, DISPLAY_MODE_MOBILE, ENABLE_PRODUCTS, SIDEBAR_STATE } from "$app/env/public";
+import { parseSidebarState, type SidebarState } from "./sidebar_state";
 import {
     DEFAULT_DISPLAY_MODE,
     parseDisplayMode,
@@ -36,6 +37,14 @@ export class DirectoryState {
     isLoadingEnterprises = $state(true);
     hasFetchedEnterprises = $state(false);
     showFilters = $state(false);
+    readonly sidebarState: SidebarState = parseSidebarState(SIDEBAR_STATE);
+    get hasSidebar(): boolean {
+        return this.sidebarState !== "none";
+    }
+    /** Always open on desktop; still a toggleable overlay on mobile. */
+    get sidebarFixed(): boolean {
+        return this.sidebarState === "fixed";
+    }
     serviceOptions: Service[] = $state([]);
     categoryOptions: OrganizationCategory[] = $state([]);
     certificationOptions: Certification[] = $state([]);
@@ -81,12 +90,12 @@ export class DirectoryState {
     readonly tabs: Tabs[] = $derived(this.current.tabs);
     readonly visibleTab: Tabs = $derived(this.current.visibleTab);
 
-    readonly #viewportIsMobile = new MediaQuery(`(width < ${BREAKPOINT_MEDIUM}px)`, false);
+    readonly #viewportIsMobile = new MediaQuery(`(width < ${BREAKPOINT_MOBILE}px)`, false);
     #containerWidth = $state<number | null>(null);
     get isMobile(): boolean {
         return this.#containerWidth === null
             ? this.#viewportIsMobile.current
-            : this.#containerWidth < BREAKPOINT_MEDIUM;
+            : this.#containerWidth < BREAKPOINT_MOBILE;
     }
 
     observeContainer(element: Element): () => void {

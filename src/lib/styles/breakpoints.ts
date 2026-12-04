@@ -6,4 +6,4 @@ function scssPixels(name: string): number {
     return Number.parseFloat(match[1]);
 }
 
-export const BREAKPOINT_MEDIUM = scssPixels("breakpoint-medium");
+export const BREAKPOINT_MOBILE = scssPixels("breakpoint-medium");
