@@ -34,6 +34,14 @@ export const CONTAINERS = [
 
 const REQUIRED: readonly string[] = ["organizations"];
 
+/** Containers only fetched when products are enabled (ENABLE_PRODUCTS). */
+export const PRODUCT_CONTAINERS: readonly string[] = ["salesessions", "catalog_items", "supplied_products", "offers"];
+
+export interface FetchGraphOptions {
+    /** Fetch the product containers too. Defaults to true. */
+    products?: boolean;
+}
+
 async function fetchContainer(fetcher: Fetch, url: string): Promise<unknown> {
     const response = await fetcher(url, { headers: { Accept: "application/ld+json" } });
     if (!response.ok) throw new Error(`Failed to fetch ${url}: ${response.status}`);
@@ -43,10 +51,16 @@ async function fetchContainer(fetcher: Fetch, url: string): Promise<unknown> {
 /**
  * Fetch every container in parallel and map them into one graph. A failing optional
  * container is logged and treated as empty, so it can't take the directory down.
+ * With `products: false` the product containers are skipped entirely.
  */
-export async function fetchGraph(dataHost: string, fetcher: Fetch = globalThis.fetch): Promise<GraphData> {
+export async function fetchGraph(
+    dataHost: string,
+    fetcher: Fetch = globalThis.fetch,
+    { products = true }: FetchGraphOptions = {},
+): Promise<GraphData> {
+    const paths = products ? CONTAINERS : CONTAINERS.filter((path) => !PRODUCT_CONTAINERS.includes(path));
     const containers = await Promise.all(
-        CONTAINERS.map((path) =>
+        paths.map((path) =>
             fetchContainer(fetcher, `${dataHost}/${path}/`).catch((error: unknown) => {
                 if (REQUIRED.includes(path)) throw error;
                 console.warn(`Skipping /${path}/:`, error);

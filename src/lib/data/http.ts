@@ -1,12 +1,15 @@
-import { DATA_HOST } from "$app/env/public";
+import { DATA_HOST, ENABLE_PRODUCTS } from "$app/env/public";
 import { Directory } from "$lib/models/directory";
 import type { Enterprise } from "$lib/models/enterprise";
 import { fetchGraph } from "./ld/fetch";
 import { createGraphCache } from "./cache";
 import type { EnterpriseSource, Fetch } from ".";
 
+const PRODUCTS_ENABLED = ENABLE_PRODUCTS === "true";
+
 export class LdpEnterpriseSource implements EnterpriseSource {
-    private cache = createGraphCache(DATA_HOST);
+    // Keyed by the products flag too, so toggling it never serves a graph fetched the other way.
+    private cache = createGraphCache(`${DATA_HOST}:products=${PRODUCTS_ENABLED}`);
 
     cachedDirectory(): Directory | null {
         const graph = this.cache.read();
@@ -18,7 +21,7 @@ export class LdpEnterpriseSource implements EnterpriseSource {
     }
 
     async fetchDirectory(fetcher: Fetch = globalThis.fetch): Promise<Directory> {
-        const graph = await fetchGraph(DATA_HOST, fetcher);
+        const graph = await fetchGraph(DATA_HOST, fetcher, { products: PRODUCTS_ENABLED });
         this.cache.write(graph);
         return Directory.fromData(graph);
     }
