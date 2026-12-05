@@ -4,6 +4,9 @@
     import Map from "./map.svelte";
     import Directory from "./directory.svelte";
     import Header from "./header.svelte";
+    import VisibleEnterprises from "./visible_enterprises.svelte";
+    import ProfileEnterpriseSidebar from "./profile_enterprise_sidebar.svelte";
+    import { profileFromClick } from "$lib/models/profile_link";
     import type { Responsive } from "$lib/models/display_mode";
     import { getDirectoryState } from "$lib/models/directory_state.svelte";
 
@@ -16,24 +19,52 @@
     const either = (pick: (view: typeof desktop) => boolean) =>
         mounted ? pick(userState.current) : pick(desktop) || pick(mobile);
 
+    // With a sidebar, enterprise card links open the profile there instead of navigating.
+    function openInSidebar(event: MouseEvent) {
+        if (!userState.hasSidebar) return;
+        const profile = profileFromClick(event);
+        if (profile?.kind !== "enterprise") return;
+        const enterprise = userState.enterprises.find(
+            (candidate) => candidate.profileId === profile.id,
+        );
+        if (!enterprise) return;
+        event.preventDefault();
+        userState.selectEnterprise(enterprise);
+    }
+
     const both = <T,>(pick: (view: typeof desktop) => T): Responsive<T> => ({
         desktop: pick(desktop),
         mobile: pick(mobile),
     });
 </script>
 
+<!-- Delegates clicks on the profile links inside; keyboard activation of a link fires click too. -->
+<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
 <div
     class="directory-layout"
-    class:sidebar-open-desktop={userState.hasSidebar &&
-        (userState.showFilters || userState.sidebarFixed)}
+    class:sidebar-open-desktop={userState.sidebarOpen}
+    onclick={openInSidebar}
 >
     {#if userState.hasSidebar}
         <aside
-            class:hide-mobile={!userState.showFilters}
-            class:hide-desktop={!userState.showFilters &&
-                !userState.sidebarFixed}
+            class:hide-mobile={!userState.showFilters &&
+                !userState.selectedEnterprise}
+            class:hide-desktop={!userState.sidebarOpen}
         >
-            <Filters />
+            {#if userState.sidebarView === "filters"}
+                <Filters />
+            {:else}
+                <div class="sidebar-panel">
+                    {#if userState.sidebarView === "profile" && userState.selectedEnterprise}
+                        <ProfileEnterpriseSidebar
+                            enterprise={userState.selectedEnterprise}
+                            onback={() => userState.closeSidebar()}
+                        />
+                    {:else}
+                        <VisibleEnterprises />
+                    {/if}
+                </div>
+            {/if}
         </aside>
     {/if}
     <main>
@@ -141,6 +172,18 @@
                 }
             }
         }
+    }
+
+    .sidebar-panel {
+        z-index: 10;
+        display: flex;
+        flex-grow: 1;
+        flex-direction: column;
+        overflow: auto;
+        padding: 24px;
+        width: calc($sidebar-width-large + $gap);
+        background-color: $white;
+        box-shadow: $drop-shadow;
     }
 
     aside {

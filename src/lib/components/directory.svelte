@@ -21,7 +21,7 @@
     id="directory-view"
     class:hidden-desktop={hidden.desktop}
     class:hidden-mobile={hidden.mobile}
-    class:sidebar={userState.showFilters || userState.sidebarFixed}
+    class:sidebar={userState.sidebarOpen}
 >
     <h2 id="directory-heading">Local Producers</h2>
 

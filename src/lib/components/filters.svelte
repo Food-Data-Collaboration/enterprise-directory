@@ -44,7 +44,7 @@
             <button
                 id="close-filters"
                 class="btn"
-                onclick={() => (userState.showFilters = !userState.showFilters)}
+                onclick={() => userState.toggleFilters()}
             >
                 <X size="32" />
             </button>

@@ -67,6 +67,9 @@
                 initialView: userState.mapView ?? undefined,
                 onViewChange: (view) => (userState.mapView = view),
                 onBoundsChange: (bounds) => (userState.mapBounds = bounds),
+                onEnterpriseClick: userState.hasSidebar
+                    ? (enterprise) => userState.selectEnterprise(enterprise)
+                    : undefined,
             });
         });
 

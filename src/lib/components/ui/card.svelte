@@ -23,13 +23,11 @@
         analyticsCallback: () => void;
         children: Snippet;
     } = $props();
-
-    const defaultImage = "~/src/lib/assets/favicon.svg";
 </script>
 
 <div class:landscape class="card">
     <div class="card-image">
-        <img src={image ?? defaultImage} alt={title + " marketing image"} />
+        <img src={image} alt={title + " marketing image"} />
     </div>
     <section>
         {#if link}
@@ -53,7 +51,6 @@
         display: flex;
         flex-direction: column;
         position: relative;
-        align-self: start;
         border-radius: $radius-small;
         background-color: $white;
         box-shadow: $drop-shadow;

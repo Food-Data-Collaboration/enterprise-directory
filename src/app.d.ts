@@ -5,7 +5,10 @@ declare global {
 		// interface Error {}
 		// interface Locals {}
 		// interface PageData {}
-		// interface PageState {}
+		interface PageState {
+			/** Set while the sidebar shows filters or a profile, so back closes them. */
+			sidebar?: boolean;
+		}
 		// interface Platform {}
 	}
 }

@@ -109,7 +109,7 @@
     }
 
     function toggleFilters() {
-        userState.showFilters = !userState.showFilters;
+        userState.toggleFilters();
         analytics.track("filters_toggled", {
             is_open: userState.showFilters,
         });
@@ -140,24 +140,24 @@
 <header>
     <div id="header-main">
         <div id="head-tabs">
-            {#if userState.hasSidebar}
-                <button
-                    id="filter-menu"
-                    aria-label="Filters"
-                    title="Filters"
-                    placeholder="Find food"
-                    class:active={userState.showFilters}
-                    class:overlay={showOverlay}
-                    class:hidden-desktop={userState.sidebarFixed}
-                    onclick={toggleFilters}
-                >
-                    <Funnel size="16" />
-                    Filter
-                    {#if userState.activeFilters > 0}
-                        ({userState.activeFilters})
-                    {/if}
-                </button>
-            {/if}
+            <!-- {#if userState.hasSidebar} -->
+            <button
+                id="filter-menu"
+                aria-label="Filters"
+                title="Filters"
+                placeholder="Find food"
+                class:active={userState.showFilters}
+                class:overlay={showOverlay}
+                class:hidden-desktop={userState.sidebarFixed}
+                onclick={toggleFilters}
+            >
+                <Funnel size="16" />
+                Filter
+                {#if userState.activeFilters > 0}
+                    ({userState.activeFilters})
+                {/if}
+            </button>
+            <!-- {/if} -->
             <ButtonTabs />
         </div>
         <form
@@ -229,8 +229,9 @@
                 <button
                     onclick={() =>
                         window.scrollTo({ top: 0, behavior: "smooth" })}
-                    ><MapPin size="18" /> Map view</button
                 >
+                    <MapPin size="18" /> Map view
+                </button>
             </div>
         </div>
     {/if}
@@ -409,7 +410,7 @@
                 &:focus-visible {
                     outline: 2px solid $secondary;
                 }
-            
+
                 @include from($breakpoint-medium) {
                     &.hidden-desktop {
                         display: none;

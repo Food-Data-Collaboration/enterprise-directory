@@ -24,6 +24,7 @@ import type { OrganizationCategory } from "./organization_category";
 import type { Certification } from "./certification";
 import type { Directory } from "./directory";
 import { activeFilterCount, filterEnterprises } from "./enterprise_filter";
+import type { SidebarHistory } from "./sidebar_history";
 
 const PRODUCTS_ENABLED = ENABLE_PRODUCTS === "true";
 
@@ -45,6 +46,72 @@ export class DirectoryState {
     get sidebarFixed(): boolean {
         return this.sidebarState === "fixed";
     }
+    /** Filters win while open; otherwise the selected profile; otherwise the visible list. */
+    readonly sidebarView: "filters" | "profile" | "enterprises" = $derived(
+        this.showFilters ? "filters" : this.selectedEnterprise ? "profile" : "enterprises",
+    );
+    /** Whether the sidebar takes up room beside the content on desktop. */
+    get sidebarOpen(): boolean {
+        return (
+            this.hasSidebar &&
+            (this.sidebarFixed || this.showFilters || this.selectedEnterprise !== null)
+        );
+    }
+
+    #history: SidebarHistory | null = null;
+    /** Whether the open filters or profile own a history entry that back should pop. */
+    #entryPushed = false;
+
+    /** Let back close the filters or profile. Returns a cleanup. */
+    useHistory(history: SidebarHistory): () => void {
+        this.#history = history;
+        const unsubscribe = history.onPop(() => this.#closeFromHistory());
+        return () => {
+            unsubscribe();
+            if (this.#history === history) this.#history = null;
+            this.#entryPushed = false;
+        };
+    }
+
+    selectEnterprise(enterprise: Enterprise): void {
+        this.#opened();
+        this.selectedEnterprise = enterprise;
+        this.showFilters = false;
+    }
+
+    toggleFilters(): void {
+        if (this.showFilters) {
+            this.closeSidebar();
+            return;
+        }
+        this.#opened();
+        this.showFilters = true;
+        this.selectedEnterprise = null;
+    }
+
+    /** Close the filters or profile, removing their history entry. */
+    closeSidebar(): void {
+        this.showFilters = false;
+        this.selectedEnterprise = null;
+        if (!this.#entryPushed) return;
+        this.#entryPushed = false;
+        this.#history?.back();
+    }
+
+    /** One entry per opening: switching between filters and a profile adds none. */
+    #opened(): void {
+        if (this.#entryPushed || !this.#history) return;
+        this.#history.push();
+        this.#entryPushed = true;
+    }
+
+    #closeFromHistory(): void {
+        if (!this.#entryPushed) return;
+        this.#entryPushed = false;
+        this.showFilters = false;
+        this.selectedEnterprise = null;
+    }
+
     serviceOptions: Service[] = $state([]);
     categoryOptions: OrganizationCategory[] = $state([]);
     certificationOptions: Certification[] = $state([]);

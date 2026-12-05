@@ -28,6 +28,7 @@
     import Profile from "$lib/components/profile_enterprise.svelte";
     import ProfileProduct from "$lib/components/profile_product.svelte";
     import { profileFromClick } from "$lib/models/profile_link";
+    import { browserSidebarHistory } from "$lib/models/sidebar_history";
     import { installFont, shadowStyles } from "./styles.web-component";
     import { enterpriseSource } from "$lib/data";
 
@@ -47,6 +48,8 @@
 
     // Profile links route in the app; here they open the profile over the component.
     function openProfile(event: MouseEvent) {
+        // Already handled, e.g. the layout opened it in the sidebar.
+        if (event.defaultPrevented) return;
         const profile = profileFromClick(event);
         if (!profile) return;
 
@@ -56,7 +59,7 @@
             );
             if (!enterprise) return;
             event.preventDefault();
-            userState.selectedEnterprise = enterprise;
+            userState.selectEnterprise(enterprise);
         } else {
             const product = userState.products.find(
                 (candidate) => candidate.profileId === profile.id,
@@ -77,10 +80,12 @@
 
         const host = (layout.getRootNode() as ShadowRoot).host;
         const stopObserving = userState.observeContainer(host);
+        const stopHistory = userState.useHistory(browserSidebarHistory());
 
         layout.addEventListener("click", openProfile);
         return () => {
             stopObserving();
+            stopHistory();
             layout.removeEventListener("click", openProfile);
         };
     });
@@ -90,10 +95,11 @@
 {@html `<style>${shadowStyles}</style>`}
 
 <div id="layout" bind:this={layout}>
-    {#if userState.selectedEnterprise}
+    <!-- With a sidebar, the selected enterprise shows there instead. -->
+    {#if userState.selectedEnterprise && !userState.hasSidebar}
         <Profile
             enterprise={userState.selectedEnterprise}
-            onback={() => (userState.selectedEnterprise = null)}
+            onback={() => userState.closeSidebar()}
         />
     {/if}
     <!-- After the enterprise overlay, so a product opened from it stacks on top. -->

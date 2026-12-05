@@ -38,6 +38,8 @@ export interface EnterpriseMapOptions {
     onViewChange?: (view: MapView) => void;
     /** The visible area: on load, after each move or zoom ends, and on resize. */
     onBoundsChange?: (bounds: Bounds) => void;
+    /** A single enterprise's marker was clicked (not a cluster). */
+    onEnterpriseClick?: (enterprise: Enterprise) => void;
 }
 
 interface PlacedMarker {
@@ -59,6 +61,7 @@ export class EnterpriseMap {
     readonly #renderer: MarkerRenderer;
     readonly #clusters: EnterpriseClusters;
     readonly #markers = new Map<string, PlacedMarker>();
+    readonly #onEnterpriseClick: ((enterprise: Enterprise) => void) | undefined;
     #zoomLevel = Number.NaN;
     #idleTimer: ReturnType<typeof setTimeout> | undefined;
     readonly #resizeObserver = new ResizeObserver(() => this.#map.resize());
@@ -71,6 +74,7 @@ export class EnterpriseMap {
     ) {
         this.#config = config;
         this.#renderer = renderer;
+        this.#onEnterpriseClick = options.onEnterpriseClick;
         this.#clusters = new EnterpriseClusters({
             radius: config.clusterRadius,
             maxZoom: config.clusterMaxZoom,
@@ -202,11 +206,23 @@ export class EnterpriseMap {
         if (item.kind === "enterprise") {
             const pin = this.#renderer.marker(item.enterprise);
             pin.element.title = item.enterprise.name;
+            const onClick = this.#onEnterpriseClick;
+            const select = () => onClick?.(item.enterprise);
+            if (onClick) {
+                pin.element.style.cursor = "pointer";
+                pin.element.addEventListener("click", select);
+            }
             const marker = new Marker({ element: pin.element })
                 .setLngLat(item.lnglat)
                 .addTo(this.#map);
 
-            return { marker, cleanup: () => pin.destroy() };
+            return {
+                marker,
+                cleanup: () => {
+                    pin.element.removeEventListener("click", select);
+                    pin.destroy();
+                },
+            };
         }
 
         const pin = this.#renderer.cluster(item.count);
