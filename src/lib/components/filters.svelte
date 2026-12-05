@@ -286,12 +286,12 @@
             flex-direction: row;
             justify-content: space-between;
 
-            #close-filters {
-                display: block;
-                @include from($breakpoint-medium) {
-                    display: none;
-                }
-            }
+            // #close-filters {
+            //     display: block;
+            //     @include from($breakpoint-medium) {
+            //         display: none;
+            //     }
+            // }
         }
     }
 

@@ -148,7 +148,6 @@
                 placeholder="Find food"
                 class:active={userState.showFilters}
                 class:overlay={showOverlay}
-                class:hidden-desktop={userState.sidebarFixed}
                 onclick={toggleFilters}
             >
                 <Funnel size="16" />
