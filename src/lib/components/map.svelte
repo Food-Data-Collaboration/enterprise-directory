@@ -165,7 +165,7 @@
         opacity: 1;
 
         @include web-app {
-            min-height: 60vh;
+            min-height: 60dvh;
         }
 
         @include web-component {

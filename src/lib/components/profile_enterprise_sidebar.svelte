@@ -1,8 +1,3 @@
-<!--
-    The enterprise profile laid out for the sidebar: the single-column arrangement
-    profile_enterprise.svelte uses on mobile, flowing in its container rather than fixed
-    over the page.
--->
 <script lang="ts">
     import { ArrowLeft, Globe, Mail, Phone, Store } from "@lucide/svelte";
     import Tag from "./ui/tag.svelte";
@@ -109,6 +104,7 @@
             "details details"
             "buy buy"
             "deliver deliver";
+        padding: $gap;
 
         header {
             position: sticky;

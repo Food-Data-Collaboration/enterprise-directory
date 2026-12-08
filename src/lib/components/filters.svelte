@@ -2,10 +2,9 @@
     import { ArrowRight, X } from "@lucide/svelte";
     import Dropdown, { type DropdownOption } from "./ui/dropdown.svelte";
     import { analytics } from "$lib/analytics";
-
     import { getDirectoryState } from "$lib/models/directory_state.svelte";
-    const userState = getDirectoryState();
 
+    const userState = getDirectoryState();
     const categoryOptions: DropdownOption[] = $derived(
         userState.categoryOptions.map((category) => ({
             key: category.id,
@@ -177,12 +176,11 @@
         flex-direction: column;
         gap: $gap-small;
         overflow: auto;
-        padding: 24px;
-        width: calc($sidebar-width-large + $gap);
         background-color: $black;
         color: $white;
         border-radius: 0;
         box-shadow: $drop-shadow;
+        padding: $gap;
 
         h2 {
             font-weight: 500;

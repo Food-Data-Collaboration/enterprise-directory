@@ -57,20 +57,18 @@
                 !userState.selectedEnterprise}
             class:hide-desktop={!userState.sidebarOpen}
         >
-            {#if userState.sidebarView === "filters"}
-                <Filters />
-            {:else}
-                <div class="sidebar-panel" bind:this={sidebarPanel}>
-                    {#if userState.sidebarView === "profile" && userState.selectedEnterprise}
-                        <ProfileEnterpriseSidebar
-                            enterprise={userState.selectedEnterprise}
-                            onback={() => userState.closeSidebar()}
-                        />
-                    {:else}
-                        <VisibleEnterprises />
-                    {/if}
-                </div>
-            {/if}
+            <div class="sidebar-panel" bind:this={sidebarPanel}>
+                {#if userState.sidebarView === "profile" && userState.selectedEnterprise}
+                    <ProfileEnterpriseSidebar
+                        enterprise={userState.selectedEnterprise}
+                        onback={() => userState.closeSidebar()}
+                    />
+                {:else if userState.sidebarView === "filters"}
+                    <Filters />
+                {:else}
+                    <VisibleEnterprises />
+                {/if}
+            </div>
         </aside>
     {/if}
     <main>
@@ -85,7 +83,6 @@
                     stacked={both((view) => view.mode === "stacked")}
                 />
             {/if}
-            <hr />
             {#if either((view) => view.showDirectory)}
                 <Directory hidden={both((view) => !view.directoryVisible)} />
             {/if}
@@ -100,21 +97,30 @@
         // Fixed-position children (the map) inset themselves by this on desktop.
         --ed-sidebar-offset: 0px;
         position: relative;
-        display: flex;
-        flex-direction: row;
+        display: grid;
+        // Mobile: the sidebar is a fixed overlay and takes no cell.
+        grid-template-columns: minmax(0, 1fr);
         flex-grow: 1;
+        // The hidden sidebar slides out of its 0-width column; never let it scroll the page.
+        //overflow-x: clip;
 
         @include web-app {
-            min-height: 100vh;
+            min-height: 100dvh;
         }
 
         @include web-component {
             min-height: 0;
+            grid-template-rows: minmax(0, 1fr);
         }
 
         @include from($breakpoint-medium) {
+            // Desktop: collapse the sidebar by shrinking its column to 0.
+            grid-template-columns: 0 minmax(0, 1fr);
+            transition: grid-template-columns 200ms ease-in-out;
+
             &.sidebar-open-desktop {
                 --ed-sidebar-offset: #{$sidebar-width-large};
+                grid-template-columns: $sidebar-width-large minmax(0, 1fr);
             }
         }
     }
@@ -123,8 +129,9 @@
         position: relative;
         // Keep the header's z-index scoped here, so the mobile filter overlay covers it.
         isolation: isolate;
+        // Always the last column, whether or not the sidebar exists or is in flow.
+        grid-column: -2 / -1;
         display: flex;
-        flex: 1;
         flex-direction: column;
         gap: $gap;
         min-width: 0;
@@ -135,47 +142,50 @@
         }
 
         section {
-            display: grid;
-            flex-grow: 1;
-            min-width: 0;
-            // Mobile: slide up under the header so the map sits behind it. Top only — a
-            // negative bottom margin would let the section grow past the viewport.
-            margin: calc(($gap * -2) - 48px) calc($gap * -1) 0;
+            display: flex;
+            position: absolute;
+            inset: 0;
+            // display: grid;
+            // flex-grow: 1;
+            // min-width: 0;
+            // // Mobile: slide up under the header so the map sits behind it. Top only — a
+            // // negative bottom margin would let the section grow past the viewport.
+            // margin: calc(($gap * -2) - 48px) calc($gap * -1) 0;
 
-            @include from($breakpoint-medium) {
-                margin: 0 calc(-1 * $gap);
-            }
+            // @include from($breakpoint-medium) {
+            //     margin: 0 calc(-1 * $gap);
+            // }
 
-            hr {
-                display: block;
-                background-color: $light-grey;
-                width: 75px;
-                height: 5px;
-                margin: 0 auto;
-                border: none;
+            // hr {
+            //     display: block;
+            //     background-color: $light-grey;
+            //     width: 75px;
+            //     height: 5px;
+            //     margin: 0 auto;
+            //     border: none;
 
-                @include from($breakpoint-medium) {
-                    display: none;
-                }
-            }
+            //     @include from($breakpoint-medium) {
+            //         display: none;
+            //     }
+            // }
 
-            @include web-component {
-                min-height: 0;
-                grid-template-rows: minmax(0, 1fr);
-            }
+            // @include web-component {
+            //     min-height: 0;
+            //     grid-template-rows: minmax(0, 1fr);
+            // }
 
-            > :global(*) {
-                grid-area: 1 / 1;
-            }
+            // > :global(*) {
+            //     grid-area: 1 / 1;
+            // }
 
-            @include responsive-class(stacked) {
-                grid-template-rows: var(--ed-map-height, 80vh) auto;
-                row-gap: $gap;
+            // @include responsive-class(stacked) {
+            //     grid-template-rows: var(--ed-map-height, 80dvh) auto;
+            //     row-gap: $gap;
 
-                > :global(*) {
-                    grid-area: auto;
-                }
-            }
+            //     > :global(*) {
+            //         grid-area: auto;
+            //     }
+            // }
         }
     }
 
@@ -185,7 +195,6 @@
         flex-grow: 1;
         flex-direction: column;
         overflow: auto;
-        padding: 24px;
         width: calc($sidebar-width-large + $gap);
         background-color: $white;
         box-shadow: $drop-shadow;
@@ -194,16 +203,13 @@
     aside {
         position: fixed;
         display: flex;
-        flex-shrink: 0;
         inset: 0;
         z-index: 5;
         background-color: $transparent;
         width: 100%;
         // Only animate the slide. Animating size (the old `all`) let the in-flow desktop
         // sidebar lag behind window resizes and stretch the page, causing scrollbars.
-        transition:
-            transform 200ms ease-in-out,
-            margin-left 200ms ease-in-out;
+        transition: transform 200ms ease-in-out;
         content-visibility: visible;
 
         @include web-component {
@@ -211,11 +217,13 @@
         }
 
         @include from($breakpoint-medium) {
+            grid-column: 1;
+            grid-row: 1;
             position: sticky;
             top: 0;
-            align-self: flex-start;
+            align-self: start;
             width: calc($sidebar-width-large);
-            height: 100vh;
+            height: 100dvh;
 
             @include web-component {
                 position: relative;
@@ -239,10 +247,11 @@
             }
         }
 
-        // Desktop: in flow, so pull it out of the row with a margin; its width never changes.
+        // Desktop: its column shrinks to 0 (see .directory-layout); slide it out alongside.
+        // Its own width never changes.
         @include from($breakpoint-medium) {
             &.hide-desktop {
-                margin-left: -$sidebar-width-large;
+                transform: translateX(-100%);
             }
         }
     }

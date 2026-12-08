@@ -250,7 +250,7 @@
 <style lang="scss">
     header {
         position: sticky;
-        top: 16px;
+        top: 0;
         z-index: 5;
         display: flex;
         flex-direction: column;
@@ -259,14 +259,15 @@
             display: grid;
             align-items: center;
             justify-content: center;
+            padding: 8px;
             gap: $gap-xsmall;
             grid-template-columns: auto 1fr;
             grid-template-areas: "tabs search";
             z-index: 5;
 
             @include from($breakpoint-medium) {
-                grid-template-columns: 1fr 2fr 1fr;
-                grid-template-areas: ". tabs search";
+                grid-template-columns: 1fr 2fr;
+                grid-template-areas: "tabs search";
             }
 
             #head-logo {
@@ -285,20 +286,22 @@
             #head-tabs {
                 grid-area: tabs;
                 display: inline-flex;
-                justify-content: center;
+                justify-content: space-between;
                 gap: $gap;
             }
 
             #head-search {
                 grid-area: search;
                 position: relative;
+                display: inline-flex;
                 // Let the grid shrink it below the input's intrinsic width on narrow phones.
                 min-width: 0;
-                display: inline-flex;
+                width: 400px;
+                max-width: 768px;
                 flex-direction: row;
                 flex: 1;
                 align-items: center;
-                max-width: 768px;
+                justify-self: end;
                 padding: $gap-small;
                 gap: $gap-xsmall;
                 background-color: $white;
