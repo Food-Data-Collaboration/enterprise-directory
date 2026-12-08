@@ -4,6 +4,7 @@ import {
     Marker,
     NavigationControl,
     setWorkerUrl,
+    type GeoJSONSource,
     type LngLatBoundsLike,
 } from "maplibre-gl";
 // MapLibre finds its worker next to its own module by default, which bundling breaks.
@@ -14,6 +15,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import type { Enterprise } from "$lib/models/enterprise";
 import type { Bounds, LngLat, MapConfig } from "./config";
 import { EnterpriseClusters, type MapItem } from "./clusters";
+import { EMPTY_FEATURES, overlayBounds, overlayFeatures, type MapOverlay } from "./overlay";
 
 setWorkerUrl(workerUrl);
 
@@ -25,6 +27,8 @@ export interface RenderedElement {
 export interface MarkerRenderer {
     marker(enterprise: Enterprise): RenderedElement;
     cluster(count: number): RenderedElement;
+    /** An overlay point, e.g. a distribution point; anchored at its bottom edge. */
+    point(): RenderedElement;
 }
 
 export interface MapView {
@@ -40,6 +44,8 @@ export interface EnterpriseMapOptions {
     onBoundsChange?: (bounds: Bounds) => void;
     /** A single enterprise's marker was clicked (not a cluster). */
     onEnterpriseClick?: (enterprise: Enterprise) => void;
+    /** The map itself was clicked, not a marker. */
+    onBackgroundClick?: () => void;
 }
 
 interface PlacedMarker {
@@ -49,6 +55,11 @@ interface PlacedMarker {
 
 const FOCUS_ZOOM = 12;
 const IDLE_FALLBACK_MS = 5000;
+const FIT_PADDING = 48;
+
+const OVERLAY_SOURCE = "enterprise-overlay";
+/** Matches $secondary in _colours.scss; MapLibre paint can't read SCSS. */
+const OVERLAY_COLOUR = "#007AFF";
 
 const toBounds = ([sw, ne]: Bounds): LngLatBoundsLike => [
     [sw.lng, sw.lat],
@@ -65,6 +76,9 @@ export class EnterpriseMap {
     #zoomLevel = Number.NaN;
     #idleTimer: ReturnType<typeof setTimeout> | undefined;
     readonly #resizeObserver = new ResizeObserver(() => this.#map.resize());
+    #overlayReady = false;
+    #overlay: MapOverlay | null = null;
+    #overlayMarkers: PlacedMarker[] = [];
 
     constructor(
         container: HTMLElement,
@@ -137,6 +151,18 @@ export class EnterpriseMap {
             this.#map.on("resize", report);
         }
 
+        if (options.onBackgroundClick) {
+            const onBackgroundClick = options.onBackgroundClick;
+            // Markers sit inside the canvas container, so their clicks reach the map too.
+            this.#map.on("click", (event) => {
+                const target = event.originalEvent.target;
+                if (target instanceof Element && target.closest(".maplibregl-marker")) return;
+                onBackgroundClick();
+            });
+        }
+
+        this.#map.once("load", () => this.#addOverlayLayers());
+
         this.#resizeObserver.observe(container);
     }
 
@@ -169,6 +195,18 @@ export class EnterpriseMap {
         }
     }
 
+    /** Draw extra areas and points (replacing any already drawn), or clear them with null. */
+    setOverlay(overlay: MapOverlay | null, { fit = true }: { fit?: boolean } = {}): void {
+        this.#overlay = overlay;
+        this.#map
+            .getSource<GeoJSONSource>(OVERLAY_SOURCE)
+            ?.setData(overlay ? overlayFeatures(overlay) : EMPTY_FEATURES);
+        this.#placeOverlayMarkers(overlay?.points ?? []);
+
+        const bounds = fit && overlay ? overlayBounds(overlay) : null;
+        if (bounds) this.#map.fitBounds(toBounds(bounds), { padding: FIT_PADDING, maxZoom: FOCUS_ZOOM });
+    }
+
     recentre(): void {
         this.#map.jumpTo({ center: this.#config.centre });
     }
@@ -182,7 +220,45 @@ export class EnterpriseMap {
         clearTimeout(this.#idleTimer);
         this.#resizeObserver.disconnect();
         this.#clearMarkers();
+        this.#placeOverlayMarkers([]);
         this.#map.remove();
+    }
+
+    #addOverlayLayers(): void {
+        if (this.#overlayReady) return;
+        this.#overlayReady = true;
+        this.#map.addSource(OVERLAY_SOURCE, {
+            type: "geojson",
+            data: this.#overlay ? overlayFeatures(this.#overlay) : EMPTY_FEATURES,
+        });
+        this.#map.addLayer({
+            id: `${OVERLAY_SOURCE}-fill`,
+            type: "fill",
+            source: OVERLAY_SOURCE,
+            paint: { "fill-color": OVERLAY_COLOUR, "fill-opacity": 0.15 },
+        });
+        this.#map.addLayer({
+            id: `${OVERLAY_SOURCE}-outline`,
+            type: "line",
+            source: OVERLAY_SOURCE,
+            paint: { "line-color": OVERLAY_COLOUR, "line-width": 2 },
+        });
+    }
+
+    /** Overlay points are DOM markers so they can share the app's styles; there are only a few. */
+    #placeOverlayMarkers(points: LngLat[]): void {
+        for (const { marker, cleanup } of this.#overlayMarkers) {
+            marker.remove();
+            cleanup();
+        }
+        this.#overlayMarkers = points.map((lnglat) => {
+            const pin = this.#renderer.point();
+            pin.element.title = "Distribution point";
+            const marker = new Marker({ element: pin.element, anchor: "bottom" })
+                .setLngLat(lnglat)
+                .addTo(this.#map);
+            return { marker, cleanup: pin.destroy };
+        });
     }
 
     #syncMarkers(): void {

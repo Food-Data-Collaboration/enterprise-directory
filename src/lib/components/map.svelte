@@ -1,6 +1,7 @@
 <script lang="ts">
     import { mount, onMount, unmount, type Component } from "svelte";
     import MapMarker from "./ui/map_marker.svelte";
+    import MapDistributionPoint from "./ui/map_distribution_point.svelte";
     import { getDirectoryState } from "$lib/models/directory_state.svelte";
     import { List, MapPin } from "@lucide/svelte";
     import * as env from "$app/env/public";
@@ -12,6 +13,8 @@
     } from "$lib/map/enterprise_map";
     import { whenIdle } from "$lib/idle";
     import type { Responsive } from "$lib/models/display_mode";
+    import type { Enterprise } from "$lib/models/enterprise";
+    import { overlayForEnterprise } from "$lib/map/overlay";
 
     let {
         hidden,
@@ -22,6 +25,17 @@
     let container: HTMLDivElement;
 
     const userState = getDirectoryState();
+
+    /** With no sidebar, a marker click only highlights its enterprise on the map. */
+    let highlighted: Enterprise | null = $state.raw(null);
+    const shown = $derived(
+        userState.hasSidebar ? userState.selectedEnterprise : highlighted,
+    );
+
+    function onEnterpriseClick(enterprise: Enterprise) {
+        if (userState.hasSidebar) userState.selectEnterprise(enterprise);
+        else highlighted = highlighted === enterprise ? null : enterprise;
+    }
 
     function render<Props extends Record<string, unknown>>(
         tag: string,
@@ -37,6 +51,7 @@
         marker: (enterprise) =>
             render("span", MapMarker, { image: enterprise.logoUrl }),
         cluster: (count) => render("span", MapMarker, { count }),
+        point: () => render("span", MapDistributionPoint, {}),
     };
 
     let mapModule: Promise<typeof EnterpriseMap> | null = null;
@@ -67,9 +82,10 @@
                 initialView: userState.mapView ?? undefined,
                 onViewChange: (view) => (userState.mapView = view),
                 onBoundsChange: (bounds) => (userState.mapBounds = bounds),
-                onEnterpriseClick: userState.hasSidebar
-                    ? (enterprise) => userState.selectEnterprise(enterprise)
-                    : undefined,
+                onEnterpriseClick,
+                onBackgroundClick: userState.hasSidebar
+                    ? undefined
+                    : () => (highlighted = null),
             });
         });
 
@@ -85,6 +101,10 @@
     $effect(() => {
         const focus = userState.mapFocus;
         if (map && focus) map.focus(focus.centre, focus.bounds);
+    });
+
+    $effect(() => {
+        map?.setOverlay(shown ? overlayForEnterprise(shown) : null);
     });
 
     $effect(() => {
@@ -106,7 +126,7 @@
             Loading map...
         </div>
     {/if}
-    <!-- Only stacked has a list below the map to scroll to; CSS hides it on desktop. -->
+
     {#if stacked.mobile}
         <button
             onclick={() => {
