@@ -51,7 +51,7 @@
         marker: (enterprise) =>
             render("span", MapMarker, { image: enterprise.logoUrl }),
         cluster: (count) => render("span", MapMarker, { count }),
-        point: () => render("span", MapDistributionPoint, {}),
+        point: (delay) => render("span", MapDistributionPoint, { delay }),
     };
 
     let mapModule: Promise<typeof EnterpriseMap> | null = null;

@@ -15,7 +15,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import type { Enterprise } from "$lib/models/enterprise";
 import type { Bounds, LngLat, MapConfig } from "./config";
 import { EnterpriseClusters, type MapItem } from "./clusters";
-import { EMPTY_FEATURES, overlayBounds, overlayFeatures, type MapOverlay } from "./overlay";
+import { EMPTY_FEATURES, overlayBounds, overlayFeatures, overlayOutlines, type MapOverlay } from "./overlay";
 
 setWorkerUrl(workerUrl);
 
@@ -28,7 +28,7 @@ export interface MarkerRenderer {
     marker(enterprise: Enterprise): RenderedElement;
     cluster(count: number): RenderedElement;
     /** An overlay point, e.g. a distribution point; anchored at its bottom edge. */
-    point(): RenderedElement;
+    point(delayMs: number): RenderedElement;
 }
 
 export interface MapView {
@@ -58,8 +58,32 @@ const IDLE_FALLBACK_MS = 5000;
 const FIT_PADDING = 48;
 
 const OVERLAY_SOURCE = "enterprise-overlay";
+const OUTLINE_SOURCE = "enterprise-overlay-outline";
+const FILL_LAYER = `${OVERLAY_SOURCE}-fill`;
+const OUTLINE_LAYER = `${OVERLAY_SOURCE}-outline`;
 /** Matches $secondary in _colours.scss; MapLibre paint can't read SCSS. */
 const OVERLAY_COLOUR = "#007AFF";
+const TRANSPARENT = "rgba(0, 0, 0, 0)";
+const FILL_OPACITY = 0.15;
+
+// Overlay animation: the outline traces, then the fill fades up as it closes.
+const TRACE_MS = 700;
+const FILL_START_MS = 500;
+const FILL_END_MS = 1000;
+const POINT_STAGGER_MS = 60;
+
+const easeOut = (t: number) => 1 - (1 - t) ** 3;
+const progress = (elapsed: number, start: number, end: number) =>
+    easeOut(Math.min(Math.max((elapsed - start) / (end - start), 0), 1));
+/** Coloured along the first `t` (0–1) of each line, transparent after; fully coloured at 1. */
+const traced = (t: number): ["step", ["line-progress"], string, number, string] => [
+    "step",
+    ["line-progress"],
+    OVERLAY_COLOUR,
+    t >= 1 ? 2 : t,
+    TRANSPARENT,
+];
+const prefersReducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 const toBounds = ([sw, ne]: Bounds): LngLatBoundsLike => [
     [sw.lng, sw.lat],
@@ -79,6 +103,9 @@ export class EnterpriseMap {
     #overlayReady = false;
     #overlay: MapOverlay | null = null;
     #overlayMarkers: PlacedMarker[] = [];
+    /** Bumped by every setOverlay, so a pending or running animation knows it's stale. */
+    #overlayGeneration = 0;
+    #overlayFrame = 0;
 
     constructor(
         container: HTMLElement,
@@ -198,13 +225,22 @@ export class EnterpriseMap {
     /** Draw extra areas and points (replacing any already drawn), or clear them with null. */
     setOverlay(overlay: MapOverlay | null, { fit = true }: { fit?: boolean } = {}): void {
         this.#overlay = overlay;
-        this.#map
-            .getSource<GeoJSONSource>(OVERLAY_SOURCE)
-            ?.setData(overlay ? overlayFeatures(overlay) : EMPTY_FEATURES);
-        this.#placeOverlayMarkers(overlay?.points ?? []);
+        const generation = ++this.#overlayGeneration;
+        cancelAnimationFrame(this.#overlayFrame);
+        this.#placeOverlayMarkers([]);
+        this.#setOverlayData(overlay);
+        if (!overlay) return;
 
-        const bounds = fit && overlay ? overlayBounds(overlay) : null;
-        if (bounds) this.#map.fitBounds(toBounds(bounds), { padding: FIT_PADDING, maxZoom: FOCUS_ZOOM });
+        const play = () => {
+            if (generation === this.#overlayGeneration) this.#playOverlay(overlay);
+        };
+        const bounds = fit ? overlayBounds(overlay) : null;
+        if (bounds) {
+            this.#map.once("moveend", play);
+            this.#map.fitBounds(toBounds(bounds), { padding: FIT_PADDING, maxZoom: FOCUS_ZOOM });
+        } else {
+            play();
+        }
     }
 
     recentre(): void {
@@ -220,6 +256,7 @@ export class EnterpriseMap {
         clearTimeout(this.#idleTimer);
         this.#resizeObserver.disconnect();
         this.#clearMarkers();
+        cancelAnimationFrame(this.#overlayFrame);
         this.#placeOverlayMarkers([]);
         this.#map.remove();
     }
@@ -227,32 +264,74 @@ export class EnterpriseMap {
     #addOverlayLayers(): void {
         if (this.#overlayReady) return;
         this.#overlayReady = true;
-        this.#map.addSource(OVERLAY_SOURCE, {
-            type: "geojson",
-            data: this.#overlay ? overlayFeatures(this.#overlay) : EMPTY_FEATURES,
-        });
+        this.#map.addSource(OVERLAY_SOURCE, { type: "geojson", data: EMPTY_FEATURES });
+        // line-gradient needs line metrics, which give each line its 0–1 line-progress.
+        this.#map.addSource(OUTLINE_SOURCE, { type: "geojson", data: EMPTY_FEATURES, lineMetrics: true });
         this.#map.addLayer({
-            id: `${OVERLAY_SOURCE}-fill`,
+            id: FILL_LAYER,
             type: "fill",
             source: OVERLAY_SOURCE,
-            paint: { "fill-color": OVERLAY_COLOUR, "fill-opacity": 0.15 },
+            paint: { "fill-color": OVERLAY_COLOUR, "fill-opacity": 0 },
         });
         this.#map.addLayer({
-            id: `${OVERLAY_SOURCE}-outline`,
+            id: OUTLINE_LAYER,
             type: "line",
-            source: OVERLAY_SOURCE,
-            paint: { "line-color": OVERLAY_COLOUR, "line-width": 2 },
+            source: OUTLINE_SOURCE,
+            layout: { "line-join": "round", "line-cap": "round" },
+            paint: { "line-gradient": traced(0), "line-width": 2 },
         });
+
+        // An overlay set before the style loaded only has its markers so far.
+        if (this.#overlay) {
+            this.#setOverlayData(this.#overlay);
+            this.#paintOverlay(1, 1);
+        }
+    }
+
+    /** Fresh data, drawn invisibly until it's played. */
+    #setOverlayData(overlay: MapOverlay | null): void {
+        if (!this.#overlayReady) return;
+        this.#paintOverlay(0, 0);
+        this.#map
+            .getSource<GeoJSONSource>(OVERLAY_SOURCE)
+            ?.setData(overlay ? overlayFeatures(overlay) : EMPTY_FEATURES);
+        this.#map
+            .getSource<GeoJSONSource>(OUTLINE_SOURCE)
+            ?.setData(overlay ? overlayOutlines(overlay) : EMPTY_FEATURES);
+    }
+
+    /** `trace` and `fill` run 0–1. */
+    #paintOverlay(trace: number, fill: number): void {
+        if (!this.#overlayReady) return;
+        this.#map.setPaintProperty(OUTLINE_LAYER, "line-gradient", traced(trace));
+        this.#map.setPaintProperty(FILL_LAYER, "fill-opacity", fill * FILL_OPACITY);
+    }
+
+    #playOverlay(overlay: MapOverlay): void {
+        const animate = !prefersReducedMotion();
+        this.#placeOverlayMarkers(overlay.points, animate ? POINT_STAGGER_MS : 0);
+        if (!animate) {
+            this.#paintOverlay(1, 1);
+            return;
+        }
+
+        const start = performance.now();
+        const frame = (now: number) => {
+            const elapsed = now - start;
+            this.#paintOverlay(progress(elapsed, 0, TRACE_MS), progress(elapsed, FILL_START_MS, FILL_END_MS));
+            if (elapsed < FILL_END_MS) this.#overlayFrame = requestAnimationFrame(frame);
+        };
+        this.#overlayFrame = requestAnimationFrame(frame);
     }
 
     /** Overlay points are DOM markers so they can share the app's styles; there are only a few. */
-    #placeOverlayMarkers(points: LngLat[]): void {
+    #placeOverlayMarkers(points: LngLat[], staggerMs = 0): void {
         for (const { marker, cleanup } of this.#overlayMarkers) {
             marker.remove();
             cleanup();
         }
-        this.#overlayMarkers = points.map((lnglat) => {
-            const pin = this.#renderer.point();
+        this.#overlayMarkers = points.map((lnglat, index) => {
+            const pin = this.#renderer.point(index * staggerMs);
             pin.element.title = "Distribution point";
             const marker = new Marker({ element: pin.element, anchor: "bottom" })
                 .setLngLat(lnglat)

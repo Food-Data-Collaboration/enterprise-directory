@@ -35,6 +35,23 @@ export function overlayFeatures(overlay: MapOverlay): FeatureCollection {
     return { type: "FeatureCollection", features };
 }
 
+/** Every ring of every area as a LineString, so each can be traced along its length. */
+export function overlayOutlines(overlay: MapOverlay): FeatureCollection {
+    const features = overlay.areas.flatMap((area) => {
+        const polygons = (area.kind === "MultiPolygon" ? area.coordinates : [area.coordinates]) as Coordinates[];
+        return polygons.flatMap((rings) =>
+            (rings as Coordinates[]).map(
+                (ring): Feature => ({
+                    type: "Feature",
+                    properties: {},
+                    geometry: { type: "LineString", coordinates: ring as number[][] },
+                }),
+            ),
+        );
+    });
+    return { type: "FeatureCollection", features };
+}
+
 function positions(coordinates: Coordinates): LngLat[] {
     const position = Geometry.toLngLat(coordinates);
     if (position) return [position];

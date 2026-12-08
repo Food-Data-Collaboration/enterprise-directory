@@ -1,4 +1,10 @@
+<script lang="ts">
+    /** Milliseconds before it pops in, to stagger several pins. */
+    let { delay = 0 }: { delay?: number } = $props();
+</script>
+
 <svg
+    style:animation-delay="{delay}ms"
     width="24"
     height="29"
     viewBox="5 4 51 61"
@@ -13,9 +19,28 @@
 </svg>
 
 <style lang="scss">
+    // MapLibre positions the marker element with transform, so the svg inside animates.
     svg {
         display: block;
         filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.25));
+        transform-origin: 50% 100%;
+        // The overshooting curve gives the spring.
+        animation: pop-in 450ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+
+        @media (prefers-reduced-motion: reduce) {
+            animation: none;
+        }
+    }
+
+    @keyframes pop-in {
+        from {
+            transform: scale(0);
+            opacity: 0;
+        }
+        to {
+            transform: scale(1);
+            opacity: 1;
+        }
     }
 
     .pin {

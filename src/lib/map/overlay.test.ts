@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { Address } from "$lib/models/address";
 import { Enterprise } from "$lib/models/enterprise";
 import { Geometry } from "$lib/models/geometry";
-import { overlayBounds, overlayFeatures, overlayForEnterprise, type MapOverlay } from "./overlay";
+import type { Coordinates } from "$lib/data/ld/mapping";
+import { overlayBounds, overlayFeatures, overlayForEnterprise, overlayOutlines, type MapOverlay } from "./overlay";
 
 const square = Geometry.of("Polygon", [
     [
@@ -32,6 +33,23 @@ describe("overlayFeatures", () => {
         const features = overlayFeatures({ areas: [square, twoSquares], points: [bristol] }).features;
         expect(features.map((feature) => feature.geometry.type)).toEqual(["Polygon", "MultiPolygon"]);
         expect(features[0].geometry).toEqual({ type: "Polygon", coordinates: square.coordinates });
+    });
+});
+
+describe("overlayOutlines", () => {
+    it("makes one LineString per ring, holes and multipolygon parts included", () => {
+        const hole: Coordinates = [
+            [-2.38, 51.32],
+            [-2.32, 51.32],
+            [-2.35, 51.36],
+            [-2.38, 51.32],
+        ];
+        const withHole = Geometry.of("Polygon", [...(square.coordinates as Coordinates[]), hole]);
+        const features = overlayOutlines({ areas: [withHole, twoSquares], points: [bristol] }).features;
+        expect(features.map((feature) => feature.geometry.type)).toEqual(Array(4).fill("LineString"));
+        expect(features[0].geometry).toEqual({ type: "LineString", coordinates: square.coordinates[0] });
+        expect(features[1].geometry).toEqual({ type: "LineString", coordinates: hole });
+        expect(features[3].geometry).toEqual({ type: "LineString", coordinates: (twoSquares.coordinates[1] as Coordinates[])[0] });
     });
 });
 
