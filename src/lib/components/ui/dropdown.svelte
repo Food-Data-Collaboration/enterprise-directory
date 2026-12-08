@@ -226,7 +226,7 @@
             padding: $gap-xsmall $gap-xsmall $gap-xsmall $gap;
 
             ::placeholder {
-                color: $placeholder-grey;
+                color: $placeholder;
             }
         }
     }

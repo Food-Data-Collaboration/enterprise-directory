@@ -11,7 +11,7 @@
 
 <Card
     title={enterprise.name}
-    image={enterprise.images[0]}
+    image={enterprise.promoImage}
     link={resolve("/enterprises/[id]", { id: enterprise.profileId })}
     profile={{ kind: "enterprise", id: enterprise.profileId }}
     analyticsCallback={() =>

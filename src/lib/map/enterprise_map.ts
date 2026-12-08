@@ -15,6 +15,16 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import type { Enterprise } from "$lib/models/enterprise";
 import type { Bounds, LngLat, MapConfig } from "./config";
 import { EnterpriseClusters, type MapItem } from "./clusters";
+import {
+    MERGE_MS,
+    planMarkerMotion,
+    popIn,
+    prefersReducedMotion,
+    pullOut,
+    shrinkOut,
+    slideIn,
+    type Placement,
+} from "./marker_motion";
 import { EMPTY_FEATURES, overlayBounds, overlayFeatures, overlayOutlines, type MapOverlay } from "./overlay";
 
 setWorkerUrl(workerUrl);
@@ -53,6 +63,12 @@ interface PlacedMarker {
     cleanup: () => void;
 }
 
+/** An enterprise or cluster marker, with what it needs to animate between clusterings. */
+interface ItemMarker extends PlacedMarker, Placement {
+    /** Inside the marker element, so it can be animated: MapLibre owns the outer transform. */
+    inner: HTMLElement;
+}
+
 const FOCUS_ZOOM = 12;
 const IDLE_FALLBACK_MS = 5000;
 const FIT_PADDING = 48;
@@ -71,6 +87,12 @@ const TRACE_MS = 700;
 const FILL_START_MS = 500;
 const FILL_END_MS = 1000;
 const POINT_STAGGER_MS = 60;
+/** Markers popping in at once start this far apart, nearest the centre first… */
+const MARKER_STAGGER_MS = 25;
+/** …up to this delay, so a full map doesn't trickle in. */
+const MARKER_STAGGER_MAX_MS = 400;
+/** Set on a selected enterprise's pin element; map_marker.svelte styles it. */
+export const SELECTED_CLASS = "map-marker-selected";
 
 const easeOut = (t: number) => 1 - (1 - t) ** 3;
 const progress = (elapsed: number, start: number, end: number) =>
@@ -83,7 +105,6 @@ const traced = (t: number): ["step", ["line-progress"], string, number, string] 
     t >= 1 ? 2 : t,
     TRANSPARENT,
 ];
-const prefersReducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 const toBounds = ([sw, ne]: Bounds): LngLatBoundsLike => [
     [sw.lng, sw.lat],
@@ -95,7 +116,13 @@ export class EnterpriseMap {
     readonly #config: MapConfig;
     readonly #renderer: MarkerRenderer;
     readonly #clusters: EnterpriseClusters;
-    readonly #markers = new Map<string, PlacedMarker>();
+    readonly #markers = new Map<string, ItemMarker>();
+    /** Markers animating away; removed when done. */
+    readonly #leaving = new Set<ItemMarker>();
+    /** The enterprise whose marker is shown as selected, if any. */
+    #selectedId: string | null = null;
+    /** Pop-ins held (showing their first frame) until the map is first shown. */
+    #heldPops: Animation[] | null = [];
     readonly #onEnterpriseClick: ((enterprise: Enterprise) => void) | undefined;
     #zoomLevel = Number.NaN;
     #idleTimer: ReturnType<typeof setTimeout> | undefined;
@@ -158,6 +185,13 @@ export class EnterpriseMap {
             this.#idleTimer = setTimeout(reveal, IDLE_FALLBACK_MS);
         }
 
+        const releasePops = () => {
+            this.#heldPops?.forEach((animation) => animation.play());
+            this.#heldPops = null;
+        };
+        this.#map.once("idle", releasePops);
+        setTimeout(releasePops, IDLE_FALLBACK_MS);
+
         if (options.initialView) this.#map.jumpTo(options.initialView);
         else this.recentre();
 
@@ -208,10 +242,18 @@ export class EnterpriseMap {
         ];
     }
 
+    /** Mark one enterprise's marker as selected (enlarged and recoloured by its styles), or none. */
+    setSelected(enterpriseId: string | null): void {
+        if (enterpriseId === this.#selectedId) return;
+        const previous = this.#selectedId;
+        this.#selectedId = enterpriseId;
+        if (previous) this.#markSelected(this.#markers.get(`enterprise:${previous}`), false);
+        if (enterpriseId) this.#markSelected(this.#markers.get(`enterprise:${enterpriseId}`), true);
+    }
+
     setEnterprises(enterprises: Enterprise[]): void {
         this.#clusters.load(enterprises);
-        this.#clearMarkers();
-        this.#syncMarkers();
+        this.#syncMarkers(true);
     }
 
     focus(centre: LngLat, bounds: Bounds | null = null): void {
@@ -340,74 +382,144 @@ export class EnterpriseMap {
         });
     }
 
-    #syncMarkers(): void {
+    /**
+     * Show the markers for the current zoom, animating the change: clusters that split send
+     * their markers out from where they were, and markers that merge are pulled into their
+     * new cluster. `reloaded` when the enterprises changed, as cluster keys are then reused.
+     */
+    #syncMarkers(reloaded = false): void {
         this.#zoomLevel = Math.floor(this.#map.getZoom());
         const items = this.#clusters.itemsAt(this.#zoomLevel);
-        const keys = new Set(items.map((item) => item.key));
+        const after = items.map((item) => ({ item, key: item.key, lnglat: item.lnglat, members: this.#clusters.members(item) }));
+        const before = [...this.#markers.values()];
+        const kept = new Set(
+            after
+                .filter(({ key, item }) => this.#markers.has(key) && !(reloaded && item.kind === "cluster"))
+                .map(({ key }) => key),
+        );
 
-        for (const [key, entry] of this.#markers) {
-            if (keys.has(key)) continue;
-            entry.marker.remove();
-            entry.cleanup();
-            this.#markers.delete(key);
+        const animate = !prefersReducedMotion();
+        const { entrances, exits } = animate
+            ? planMarkerMotion(before, after, kept)
+            : { entrances: new Map(), exits: new Map() };
+
+        for (const entry of before) {
+            if (kept.has(entry.key)) continue;
+            this.#markers.delete(entry.key);
+            const exit = exits.get(entry.key);
+            if (exit?.kind === "merge") {
+                const { x, y } = this.#offset(entry.lnglat, exit.to);
+                this.#removeAfter(entry, pullOut(entry.inner, x, y));
+            } else if (exit?.kind === "out") {
+                this.#removeAfter(entry, shrinkOut(entry.inner));
+            } else {
+                this.#removeMarker(entry);
+            }
         }
 
-        for (const item of items) {
-            if (!this.#markers.has(item.key)) this.#markers.set(item.key, this.#addMarker(item));
+        const centre = this.#map.project(this.#map.getCenter());
+        const popping: { inner: HTMLElement; distance: number; merged: boolean }[] = [];
+        for (const { item, members } of after) {
+            if (kept.has(item.key)) continue;
+            const entry = this.#addMarker(item, members);
+            this.#markers.set(item.key, entry);
+
+            const entrance = entrances.get(item.key);
+            if (entrance?.kind === "slide") {
+                const { x, y } = this.#offset(item.lnglat, entrance.from);
+                slideIn(entry.inner, x, y);
+            } else if (entrance?.kind === "pop") {
+                const distance = this.#map.project(item.lnglat).dist(centre);
+                popping.push({ inner: entry.inner, distance, merged: entrance.merged });
+            }
         }
+
+        // Nearest the centre first; merged clusters wait for their markers to arrive.
+        popping.sort((a, b) => a.distance - b.distance);
+        popping.forEach(({ inner, merged }, index) => {
+            const stagger = Math.min(index * MARKER_STAGGER_MS, MARKER_STAGGER_MAX_MS);
+            const animation = popIn(inner, merged ? MERGE_MS * 0.6 : stagger);
+            if (this.#heldPops) {
+                animation.pause();
+                this.#heldPops.push(animation);
+            }
+        });
     }
 
-    #addMarker(item: MapItem): PlacedMarker {
-        if (item.kind === "enterprise") {
-            const pin = this.#renderer.marker(item.enterprise);
-            pin.element.title = item.enterprise.name;
-            const onClick = this.#onEnterpriseClick;
-            const select = () => onClick?.(item.enterprise);
-            if (onClick) {
-                pin.element.style.cursor = "pointer";
-                pin.element.addEventListener("click", select);
-            }
-            const marker = new Marker({ element: pin.element })
-                .setLngLat(item.lnglat)
-                .addTo(this.#map);
+    /** Screen pixels from `from` to `to`. */
+    #offset(from: LngLat, to: LngLat): { x: number; y: number } {
+        const a = this.#map.project(from);
+        const b = this.#map.project(to);
+        return { x: b.x - a.x, y: b.y - a.y };
+    }
 
-            return {
-                marker,
-                cleanup: () => {
-                    pin.element.removeEventListener("click", select);
-                    pin.destroy();
-                },
-            };
+    #removeAfter(entry: ItemMarker, done: Promise<unknown>): void {
+        this.#leaving.add(entry);
+        // A cancelled animation rejects; remove the marker either way.
+        const remove = () => {
+            if (this.#leaving.delete(entry)) this.#removeMarker(entry);
+        };
+        done.then(remove, remove);
+    }
+
+    #removeMarker(entry: PlacedMarker): void {
+        entry.marker.remove();
+        entry.cleanup();
+    }
+
+    #markSelected(entry: ItemMarker | undefined, selected: boolean): void {
+        if (!entry) return;
+        entry.inner.classList.toggle(SELECTED_CLASS, selected);
+        // Above its neighbours, as it's drawn larger.
+        entry.marker.getElement().style.zIndex = selected ? "1" : "";
+    }
+
+    #addMarker(item: MapItem, members: string[]): ItemMarker {
+        const pin = item.kind === "enterprise" ? this.#renderer.marker(item.enterprise) : this.#renderer.cluster(item.count);
+        let onClick: (() => void) | undefined;
+        if (item.kind === "enterprise") {
+            pin.element.title = item.enterprise.name;
+            const select = this.#onEnterpriseClick;
+            if (select) onClick = () => select(item.enterprise);
+        } else {
+            pin.element.title = `${item.count} enterprises: zoom in`;
+            onClick = () =>
+                this.#map.easeTo({
+                    center: item.lnglat,
+                    zoom: Math.min(this.#clusters.expansionZoom(item.clusterId), this.#map.getMaxZoom()),
+                });
+        }
+        if (onClick) {
+            pin.element.style.cursor = "pointer";
+            pin.element.addEventListener("click", onClick);
         }
 
-        const pin = this.#renderer.cluster(item.count);
-        pin.element.title = `${item.count} enterprises: zoom in`;
-        pin.element.style.cursor = "pointer";
-        const expand = () =>
-            this.#map.easeTo({
-                center: item.lnglat,
-                zoom: Math.min(this.#clusters.expansionZoom(item.clusterId), this.#map.getMaxZoom()),
-            });
-        pin.element.addEventListener("click", expand);
-
-        const marker = new Marker({ element: pin.element })
-            .setLngLat(item.lnglat)
-            .addTo(this.#map);
+        // Transforms need a box; the pin's tip is close to its centre, so it scales from there.
+        pin.element.style.display = "block";
+        const outer = document.createElement("div");
+        outer.append(pin.element);
+        const marker = new Marker({ element: outer }).setLngLat(item.lnglat).addTo(this.#map);
+        if (item.kind === "enterprise" && item.enterprise.id === this.#selectedId) {
+            pin.element.classList.add(SELECTED_CLASS);
+            outer.style.zIndex = "1";
+        }
 
         return {
+            key: item.key,
+            lnglat: item.lnglat,
+            members,
+            inner: pin.element,
             marker,
             cleanup: () => {
-                pin.element.removeEventListener("click", expand);
+                if (onClick) pin.element.removeEventListener("click", onClick);
                 pin.destroy();
             },
         };
     }
 
     #clearMarkers(): void {
-        for (const { marker, cleanup } of this.#markers.values()) {
-            marker.remove();
-            cleanup();
-        }
+        for (const entry of [...this.#markers.values(), ...this.#leaving]) this.#removeMarker(entry);
         this.#markers.clear();
+        this.#leaving.clear();
     }
 }

@@ -32,6 +32,12 @@
         userState.selectEnterprise(enterprise);
     }
 
+    let sidebarPanel: HTMLDivElement | undefined = $state();
+    $effect(() => {
+        if (userState.selectedEnterprise && sidebarPanel)
+            sidebarPanel.scrollTop = 0;
+    });
+
     const both = <T,>(pick: (view: typeof desktop) => T): Responsive<T> => ({
         desktop: pick(desktop),
         mobile: pick(mobile),
@@ -54,7 +60,7 @@
             {#if userState.sidebarView === "filters"}
                 <Filters />
             {:else}
-                <div class="sidebar-panel">
+                <div class="sidebar-panel" bind:this={sidebarPanel}>
                     {#if userState.sidebarView === "profile" && userState.selectedEnterprise}
                         <ProfileEnterpriseSidebar
                             enterprise={userState.selectedEnterprise}

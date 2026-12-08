@@ -10,12 +10,13 @@
     import HoursWeek from "./ui/hours_week.svelte";
     import Location from "$lib/components/ui/text_location.svelte";
     import type { Enterprise } from "$lib/models/enterprise";
+    import { fade } from "svelte/transition";
 
     let { enterprise, onback }: { enterprise: Enterprise; onback: () => void } =
         $props();
 </script>
 
-<article>
+<article transition:fade>
     <button
         class="go-back"
         type="button"
@@ -34,10 +35,10 @@
     {/if}
 
     <div id="gallery">
-        {#if enterprise.images[0]}
+        {#if enterprise.promoImage}
             <img
-                src={enterprise.images[0]}
-                alt="{enterprise.name} marketing image"
+                src={enterprise.promoImage}
+                alt="{enterprise.name} promo image"
             />
         {:else}
             <div class="placeholder">Photos coming soon</div>

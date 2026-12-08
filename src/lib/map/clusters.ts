@@ -51,6 +51,12 @@ export class EnterpriseClusters {
         });
     }
 
+    /** Ids of the enterprises an item stands for. */
+    members(item: MapItem): string[] {
+        if (item.kind === "enterprise") return [item.enterprise.id];
+        return this.#index.getLeaves(item.clusterId, Infinity).map((leaf) => leaf.properties.enterprise.id);
+    }
+
     expansionZoom(clusterId: number): number {
         return this.#index.getClusterExpansionZoom(clusterId);
     }

@@ -343,7 +343,7 @@
                     background-color: $white;
 
                     &::placeholder {
-                        color: $placeholder-grey;
+                        color: $placeholder;
                     }
 
                     &:focus-visible {
@@ -378,7 +378,7 @@
                         }
 
                         &.status {
-                            color: $placeholder-grey;
+                            color: $placeholder;
                         }
                     }
                 }

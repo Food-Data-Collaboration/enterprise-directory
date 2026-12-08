@@ -43,10 +43,10 @@
     <img src={enterprise.logoUrl} alt="logo" />
 
     <div id="gallery">
-        {#if enterprise.images[0]}
+        {#if enterprise.promoImage}
             <img
-                src={enterprise.images[0]}
-                alt="{enterprise.name} marketing image"
+                src={enterprise.promoImage}
+                alt="{enterprise.name} promo image"
             />
         {:else}
             <div

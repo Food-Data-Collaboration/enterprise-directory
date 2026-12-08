@@ -32,7 +32,11 @@
         userState.hasSidebar ? userState.selectedEnterprise : highlighted,
     );
 
+    /** Picked on the map itself, so the view stays put; elsewhere (e.g. a card) fits to it. */
+    let clickedOnMap: Enterprise | null = null;
+
     function onEnterpriseClick(enterprise: Enterprise) {
+        clickedOnMap = enterprise;
         if (userState.hasSidebar) userState.selectEnterprise(enterprise);
         else highlighted = highlighted === enterprise ? null : enterprise;
     }
@@ -104,7 +108,13 @@
     });
 
     $effect(() => {
-        map?.setOverlay(shown ? overlayForEnterprise(shown) : null);
+        map?.setOverlay(shown ? overlayForEnterprise(shown) : null, {
+            fit: shown !== clickedOnMap,
+        });
+    });
+
+    $effect(() => {
+        map?.setSelected(shown?.id ?? null);
     });
 
     $effect(() => {
