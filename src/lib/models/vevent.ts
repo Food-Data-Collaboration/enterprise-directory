@@ -8,6 +8,12 @@ export interface Recurrence {
     frequency: string;
     interval: number;
     byDay: Weekday[];
+    /** BYDAY with its ordinals, e.g. "2SA" (second Saturday) or "-1FR" (last Friday); null for plain "SA". */
+    positions: { day: Weekday; ordinal: number | null }[];
+    /** Which of the matches in the period, e.g. BYDAY=SA;BYSETPOS=2 is the second Saturday. */
+    bySetPos: number[];
+    /** Days of the month, e.g. 15 or -1 (the last day). */
+    byMonthDay: number[];
     count: number | null;
     until: Date | null;
 }
@@ -22,7 +28,6 @@ export class Vevent {
     end: Date | null = null;
     rrule: string = "";
     recurrence: Recurrence | null = null;
-    templateSaleSessionIds: string[] = [];
 
     static fromData(data: VeventData): Vevent {
         const vevent = new Vevent();
@@ -31,7 +36,6 @@ export class Vevent {
         vevent.end = toDate(data.end);
         vevent.rrule = data.rrule ?? "";
         vevent.recurrence = Vevent.parseRrule(data.rrule);
-        vevent.templateSaleSessionIds = data.templateSaleSessionIds;
         return vevent;
     }
 
@@ -49,20 +53,33 @@ export class Vevent {
 
         const interval = Number(parts.get("INTERVAL") ?? 1);
         const count = Number(parts.get("COUNT"));
+        const positions = (parts.get("BYDAY") ?? "").split(",").flatMap((value) => {
+            const match = value.trim().toUpperCase().match(/^([+-]?\d{1,2})?([A-Z]{2})$/);
+            if (!match || !WEEKDAYS.has(match[2])) return [];
+            return [{ day: match[2] as Weekday, ordinal: match[1] ? Number(match[1]) || null : null }];
+        });
         return {
             frequency,
             interval: Number.isInteger(interval) && interval > 0 ? interval : 1,
             // Keep the weekday from ordinal forms like "1SA" (first Saturday).
-            byDay: (parts.get("BYDAY") ?? "")
-                .split(",")
-                .map((day) => day.trim().toUpperCase().slice(-2))
-                .filter((day): day is Weekday => WEEKDAYS.has(day)),
+            byDay: positions.map((position) => position.day),
+            positions,
+            bySetPos: Vevent.parseIntegers(parts.get("BYSETPOS")),
+            byMonthDay: Vevent.parseIntegers(parts.get("BYMONTHDAY")),
             count: Number.isInteger(count) && count > 0 ? count : null,
             until: Vevent.parseUntil(parts.get("UNTIL")),
         };
     }
 
-    /** UNTIL is iCalendar basic format, e.g. "20261231T235959Z" or "20261231". */
+    /** A comma-separated list of non-zero integers, e.g. "1,-1". */
+    static parseIntegers(value: string | undefined): number[] {
+        return (value ?? "")
+            .split(",")
+            .map((each) => Number(each.trim()))
+            .filter((each) => Number.isInteger(each) && each !== 0);
+    }
+
+        /** UNTIL is iCalendar basic format, e.g. "20261231T235959Z" or "20261231". */
     static parseUntil(value: string | undefined): Date | null {
         const match = value?.match(/^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})Z?)?$/);
         if (!match) return toDate(value);

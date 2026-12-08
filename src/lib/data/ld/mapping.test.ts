@@ -125,7 +125,7 @@ describe("mapGraph", () => {
             rrule: "FREQ=WEEKLY;BYDAY=SA",
             templateSaleSessionIds: ["https://data.test/templatesalesessions/1/"],
         });
-        expect(data.templateSaleSessions[0].veventId).toBe("https://data.test/vevents/3");
+        expect(data.templateSaleSessions[0].veventIds).toEqual(["https://data.test/vevents/3"]);
     });
 
     it("maps features and every geometry kind into one list", () => {

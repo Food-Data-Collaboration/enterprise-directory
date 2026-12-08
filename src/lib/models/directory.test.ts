@@ -4,6 +4,7 @@ import { sioldata } from "$lib/data/ld/__fixtures__/sioldata";
 import { ukEnterpriseGraph } from "$lib/data/uk_enterprises";
 import { Directory } from "./directory";
 import { Geometry } from "./geometry";
+import { openDays, recurrenceHours, weekHours } from "./opening_hours";
 import { Vevent } from "./vevent";
 
 const directory = () => Directory.fromData(mapGraph(Object.values(sioldata())));
@@ -88,14 +89,38 @@ describe("Directory.fromData", () => {
         expect(all.organizationCategories).toHaveLength(3);
     });
 
-    it("gives template sale sessions their vevent schedule", () => {
+    it("gives template sale sessions their place and vevent schedules", () => {
         const [enterprise] = directory().enterprises;
         const [template] = enterprise.templateSaleSessions;
 
-        expect(template.placeId).toBe(enterprise.places[0].id);
-        expect(enterprise.places[0].templateSaleSessions).toEqual([template]);
-        expect(template.vevent?.start).toEqual(new Date("2026-11-28T09:00:00Z"));
-        expect(template.vevent?.recurrence).toMatchObject({ frequency: "WEEKLY", interval: 1, byDay: ["SA"] });
+        expect(template.place).toBe(enterprise.places[0]);
+        expect(template.place?.geometry?.lnglat).toEqual({ lng: -2.3618954, lat: 51.3759993 });
+        expect(template.vevents).toHaveLength(1);
+        expect(template.vevents[0].start).toEqual(new Date("2026-11-28T09:00:00Z"));
+        expect(template.vevents[0].recurrence).toMatchObject({ frequency: "WEEKLY", interval: 1, byDay: ["SA"] });
+    });
+
+    it("gives an enterprise one schedule per place, in its time zone", () => {
+        const [enterprise] = directory().enterprises;
+        const [schedule] = enterprise.schedules;
+
+        expect(enterprise.schedules).toHaveLength(1);
+        expect(schedule.place.name).toBe("Farm Gate Shop");
+        expect(schedule.timeZone).toBe("Europe/London");
+        expect(weekHours(schedule)).toEqual([
+            ["Monday", "Closed"],
+            ["Tuesday", "Closed"],
+            ["Wednesday", "Closed"],
+            ["Thursday", "Closed"],
+            ["Friday", "Closed"],
+            ["Saturday", "9:00AM-3:00PM"],
+            ["Sunday", "Closed"],
+        ]);
+        expect(openDays(schedule)).toEqual([["Saturday", "9:00AM-3:00PM"]]);
+        expect(recurrenceHours(schedule)).toEqual([["Every Saturday", "9:00AM-3:00PM"]]);
+
+        const newYork = enterprise.templateSaleSessions[0].schedule("America/New_York");
+        expect(newYork && openDays(newYork)).toEqual([["Saturday", "4:00AM-10:00AM"]]);
     });
 
     it("finds a template's vevent from the vevent's end when the template doesn't link it", () => {
@@ -103,7 +128,16 @@ describe("Directory.fromData", () => {
         data.templateSaleSessions["ldp:contains"][0]["dfc-b:occursAt"] = null;
 
         const [enterprise] = Directory.fromData(mapGraph(Object.values(data))).enterprises;
-        expect(enterprise.templateSaleSessions[0].vevent?.rrule).toBe("FREQ=WEEKLY;BYDAY=SA");
+        expect(enterprise.templateSaleSessions[0].vevents.map((vevent) => vevent.rrule)).toEqual(["FREQ=WEEKLY;BYDAY=SA"]);
+    });
+
+    it("finds a template's place from the place's end when the template doesn't link it", () => {
+        const data = sioldata();
+        data.templateSaleSessions["ldp:contains"][0]["dfc-b:hostedAt"] = null;
+
+        const [enterprise] = Directory.fromData(mapGraph(Object.values(data))).enterprises;
+        expect(enterprise.templateSaleSessions[0].place?.name).toBe("Farm Gate Shop");
+        expect(enterprise.places.map((place) => place.name)).toEqual(["Farm Gate Shop"]);
     });
 
     it("locates places by address or GeoJSON feature, and reads distribution points", () => {
@@ -165,6 +199,9 @@ describe("Vevent.parseRrule", () => {
             frequency: "WEEKLY",
             interval: 1,
             byDay: ["MO", "TU", "WE", "TH", "FR"],
+            positions: ["MO", "TU", "WE", "TH", "FR"].map((day) => ({ day, ordinal: null })),
+            bySetPos: [],
+            byMonthDay: [],
             count: null,
             until: null,
         });
@@ -172,8 +209,26 @@ describe("Vevent.parseRrule", () => {
             frequency: "MONTHLY",
             interval: 2,
             byDay: ["SA"],
+            positions: [{ day: "SA", ordinal: 1 }],
+            bySetPos: [],
+            byMonthDay: [],
             count: 6,
             until: new Date("2027-12-31T12:00:00Z"),
+        });
+    });
+
+    it("reads ordinals, set positions and days of the month", () => {
+        expect(Vevent.parseRrule("FREQ=MONTHLY;BYDAY=-1FR,+2SA,SU")).toMatchObject({
+            byDay: ["FR", "SA", "SU"],
+            positions: [
+                { day: "FR", ordinal: -1 },
+                { day: "SA", ordinal: 2 },
+                { day: "SU", ordinal: null },
+            ],
+        });
+        expect(Vevent.parseRrule("FREQ=MONTHLY;BYDAY=SA;BYSETPOS=2,-1;BYMONTHDAY=1,-1,0,x")).toMatchObject({
+            bySetPos: [2, -1],
+            byMonthDay: [1, -1],
         });
     });
 

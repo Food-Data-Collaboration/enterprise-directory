@@ -4,6 +4,7 @@ import type { CatalogItem } from "./catalog_item";
 import type { Certification } from "./certification";
 import type { Coordination } from "./coordination";
 import { Geometry, type LngLat } from "./geometry";
+import { DEFAULT_TIME_ZONE, type Schedule } from "./opening_hours";
 import type { OrganizationCategory } from "./organization_category";
 import type { Place } from "./place";
 import type { Product } from "./product";
@@ -12,6 +13,7 @@ import type { Service } from "./service";
 import type { ShippingOption } from "./shipping_option";
 import type { SocialMedia } from "./social_media";
 import type { TemplateSaleSession } from "./template_sale_session";
+import type { Vevent } from "./vevent";
 import { idFromUri } from "./uri";
 
 /** An enterprise's resolved links, built by Directory.fromData. */
@@ -74,6 +76,17 @@ export class Enterprise {
     distributionPoints: LngLat[] = [];
     /** The whole area it delivers to (Polygon or MultiPolygon). */
     deliveryArea: Geometry | null = null;
+    /** IANA zone its times are shown in; the data stores them in UTC. */
+    timeZone: string = DEFAULT_TIME_ZONE;
+
+    /** One schedule per place, merging every session pattern there; pass to the hours components. */
+    get schedules(): Schedule[] {
+        const byPlace = new Map<Place, Vevent[]>();
+        for (const { place, vevents } of this.templateSaleSessions)
+            if (place) byPlace.set(place, [...new Set([...(byPlace.get(place) ?? []), ...vevents])]);
+
+        return [...byPlace].map(([place, vevents]) => ({ place, vevents, timeZone: this.timeZone }));
+    }
 
     static fromData(data: OrganizationData, links: Partial<EnterpriseLinks> = {}, images: string[] = []): Enterprise {
         const enterprise = new Enterprise();

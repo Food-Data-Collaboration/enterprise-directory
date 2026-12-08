@@ -15,6 +15,7 @@
     const userState = getDirectoryState();
 
     let query = $state("");
+    let searchInput: HTMLInputElement;
     let results: GeoSearchResult[] = $state.raw([]);
     let searchStatus: "idle" | "loading" | "empty" | "error" = $state("idle");
     let activeIndex = $state(-1);
@@ -82,6 +83,8 @@
     function selectLocation(result: GeoSearchResult) {
         query = result.label;
         closeResults();
+        // Dismiss the on-screen keyboard so the map is visible on mobile.
+        searchInput.blur();
         userState.mapFocus = result;
 
         // On mobile the map can be behind the Directory tab or scrolled out of view.
@@ -183,6 +186,7 @@
                 aria-activedescendant={activeIndex >= 0
                     ? `search-result-${activeIndex}`
                     : undefined}
+                bind:this={searchInput}
                 bind:value={query}
                 oninput={onSearchInput}
                 onkeydown={onSearchKeydown}

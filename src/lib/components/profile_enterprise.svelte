@@ -7,6 +7,7 @@
     import Location from "$lib/components/ui/text_location.svelte";
     import Panel from "./ui/panel.svelte";
     import { getDirectoryState } from "$lib/models/directory_state.svelte";
+    import HoursWeek from "./ui/hours_week.svelte";
 
     const userState = getDirectoryState();
 
@@ -43,7 +44,10 @@
 
     <div id="gallery">
         {#if enterprise.images[0]}
-            <img src={enterprise.images[0]} />
+            <img
+                src={enterprise.images[0]}
+                alt="{enterprise.name} marketing image"
+            />
         {:else}
             <div
                 style="width:100%; height: 400px; background-color: lightgray;"
@@ -89,9 +93,9 @@
         <h2>How to buy</h2>
         <section class="contact">
             <Panel title="Website" customIcon={Globe}>
-                <a rel="external" href={enterprise.website}
-                    >{enterprise.website}</a
-                >
+                <a rel="external" href={enterprise.website}>
+                    {enterprise.website}
+                </a>
             </Panel>
 
             <Panel title="Email us" customIcon={Mail}>
@@ -104,12 +108,9 @@
         </section>
 
         <section class="places">
-            {#each enterprise.places as place (place.id)}
-                <Panel title={place.name} customIcon={Store}>
-                    {#each place.saleSessions as saleSession (saleSession.id)}
-                        <p>{saleSession.start}</p>
-                        <p>{saleSession.end}</p>
-                    {/each}
+            {#each enterprise.schedules as schedule (schedule.place.id)}
+                <Panel title={schedule.place.name} customIcon={Store}>
+                    <HoursWeek {schedule} />
                 </Panel>
             {/each}
         </section>
@@ -119,9 +120,9 @@
         <h2>Delivery and Collection</h2>
         <section>
             <Panel title="Website" customIcon={Globe}>
-                <a rel="external" href={enterprise.website}
-                    >{enterprise.website}</a
-                >
+                <a rel="external" href={enterprise.website}>
+                    {enterprise.website}
+                </a>
             </Panel>
 
             <Panel title="Email us" customIcon={Mail}>
@@ -182,6 +183,7 @@
                 }
             }
         }
+
         section {
             grid-area: title;
             display: flex;

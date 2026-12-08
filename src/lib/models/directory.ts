@@ -90,17 +90,6 @@ export class Directory {
             FeatureCollection.fromData(data, features.pick(data.featureIds)),
         );
 
-        // Template sale sessions and their vevents link to each other, from either end.
-        const vevents = Lookup.of(graph.vevents, (data) => Vevent.fromData(data));
-        const templates = Lookup.of(graph.templateSaleSessions, (data) =>
-            TemplateSaleSession.fromData(
-                data,
-                vevents.get(data.veventId) ??
-                    vevents.pick(backlinks(graph.vevents, data.$id, (vevent) => vevent.templateSaleSessionIds))[0] ??
-                    null,
-            ),
-        );
-
         const saleSessions = Lookup.of(graph.saleSessions, (data) =>
             SaleSession.fromData(data, shippingOptions.pick(data.shippingOptionIds)),
         );
@@ -110,14 +99,24 @@ export class Directory {
                 mainContact: persons.get(data.mainContactId),
                 geometry: features.get(data.featureId)?.geometry ?? null,
                 saleSessions: saleSessions.pick(data.saleSessionIds),
-                templateSaleSessions: templates.pick([
-                    ...data.templateSaleSessionIds,
-                    ...backlinks(graph.templateSaleSessions, data.$id, (template) => template.placeId),
-                ]),
                 // Sessions' own option containers are empty on the server; options only point at places.
                 shippingOptions: shippingOptions
                     .values()
                     .filter((option) => option.placeId && idKey(option.placeId) === idKey(data.$id)),
+            }),
+        );
+        // A template sale session holds its place and vevents; either may link it instead, so look from both ends.
+        const vevents = Lookup.of(graph.vevents, (data) => Vevent.fromData(data));
+        const templates = Lookup.of(graph.templateSaleSessions, (data) =>
+            TemplateSaleSession.fromData(data, {
+                place:
+                    places.get(data.placeId) ??
+                    places.pick(backlinks(graph.places, data.$id, (place) => place.templateSaleSessionIds))[0] ??
+                    null,
+                vevents: vevents.pick([
+                    ...data.veventIds,
+                    ...backlinks(graph.vevents, data.$id, (vevent) => vevent.templateSaleSessionIds),
+                ]),
             }),
         );
         const coordinations = Lookup.of(graph.coordinations, (data) =>
@@ -155,7 +154,7 @@ export class Directory {
                 catalogItems: catalogItems.pick(data.catalogItemIds),
                 socialMedia: socialMedia.pick(data.socialMediaIds),
                 services: serviceOf.pick(data.organizationServiceIds).filter((service) => service !== null),
-                places: places.pick(templatesOf.flatMap((template) => template.placeId ?? [])),
+                places: [...new Set(templatesOf.flatMap((template) => template.place ?? []))],
                 templateSaleSessions: templatesOf,
                 shippingOptions: shippingOptions.pick(data.shippingOptionIds),
                 coordinations: coordinations.pick(data.coordinationIds),

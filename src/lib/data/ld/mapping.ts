@@ -196,8 +196,9 @@ const templateSaleSessions = {
     link: {
         organizationId: "dfc-b:isTemplateSaleSessionOf",
         placeId: "dfc-b:hostedAt",
-        veventId: "dfc-b:occursAt",
     },
+    // Usually one vevent, but a session can follow several patterns.
+    links: { veventIds: "dfc-b:occursAt" },
 } as const satisfies Spec;
 
 /** The recurrence behind template sale sessions, e.g. every Saturday 9–3. */

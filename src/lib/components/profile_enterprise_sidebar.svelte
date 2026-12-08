@@ -7,6 +7,7 @@
     import { ArrowLeft, Globe, Mail, Phone, Store } from "@lucide/svelte";
     import Tag from "./ui/tag.svelte";
     import Panel from "./ui/panel.svelte";
+    import HoursWeek from "./ui/hours_week.svelte";
     import Location from "$lib/components/ui/text_location.svelte";
     import type { Enterprise } from "$lib/models/enterprise";
 
@@ -25,7 +26,11 @@
     </button>
     <h1>{enterprise.name}</h1>
     {#if enterprise.logoUrl}
-        <img class="logo" src={enterprise.logoUrl} alt="{enterprise.name} logo" />
+        <img
+            class="logo"
+            src={enterprise.logoUrl}
+            alt="{enterprise.name} logo"
+        />
     {/if}
 
     <div id="gallery">
@@ -63,9 +68,9 @@
         <h2>How to buy</h2>
         <section>
             <Panel title="Website" customIcon={Globe}>
-                <a rel="external" href={enterprise.website}
-                    >{enterprise.website}</a
-                >
+                <a rel="external" href={enterprise.website}>
+                    {enterprise.website}
+                </a>
             </Panel>
             <Panel title="Email us" customIcon={Mail}>
                 <a href="mailto:{enterprise.email}">{enterprise.email}</a>
@@ -73,12 +78,9 @@
             <Panel title="Phone" customIcon={Phone}>
                 <a href="tel:{enterprise.phone}">{enterprise.phone}</a>
             </Panel>
-            {#each enterprise.places as place (place.id)}
-                <Panel title={place.name} customIcon={Store}>
-                    {#each place.saleSessions as saleSession (saleSession.id)}
-                        <p>{saleSession.start}</p>
-                        <p>{saleSession.end}</p>
-                    {/each}
+            {#each enterprise.schedules as schedule (schedule.place.id)}
+                <Panel title={schedule.place.name} customIcon={Store}>
+                    <HoursWeek {schedule} />
                 </Panel>
             {/each}
         </section>
@@ -88,9 +90,9 @@
         <h2>Delivery and Collection</h2>
         <section>
             <Panel title="Website" customIcon={Globe}>
-                <a rel="external" href={enterprise.website}
-                    >{enterprise.website}</a
-                >
+                <a rel="external" href={enterprise.website}>
+                    {enterprise.website}
+                </a>
             </Panel>
             <Panel title="Email us" customIcon={Mail}>
                 <a href="mailto:{enterprise.email}">{enterprise.email}</a>

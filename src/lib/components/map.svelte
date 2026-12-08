@@ -150,7 +150,7 @@
 
         #map {
             flex: 1;
-            position: fixed;
+            position: absolute;
             inset: 0;
             z-index: 0;
             opacity: 1;
@@ -162,10 +162,10 @@
                 opacity: 0;
             }
 
-            // Sit beside the sidebar rather than under it (set by directory_layout).
-            @include from($breakpoint-medium) {
-                inset: 0 0 0 var(--ed-sidebar-offset, 0px);
-            }
+            // // Sit beside the sidebar rather than under it (set by directory_layout).
+            // @include from($breakpoint-medium) {
+            //     inset: 0 0 0 var(--ed-sidebar-offset, 0px);
+            // }
         }
 
         button {
@@ -190,7 +190,7 @@
         }
 
         .loading {
-            position: fixed;
+            position: absolute;
             inset: 0;
             display: flex;
             align-items: center;
