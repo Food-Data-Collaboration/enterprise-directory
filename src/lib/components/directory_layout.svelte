@@ -128,7 +128,6 @@
         flex-direction: column;
         gap: $gap;
         min-width: 0;
-        padding: $gap;
 
         @include web-component {
             min-height: 0;

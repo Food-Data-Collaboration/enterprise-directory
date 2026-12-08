@@ -1,8 +1,8 @@
 <script lang="ts">
-    let { text }: { text: string } = $props();
+    let { text, className }: { text: string; className?: string } = $props();
 </script>
 
-<span>{text}</span>
+<span class={className}>{text}</span>
 
 <style lang="scss">
     span {
@@ -13,5 +13,11 @@
         color: $black;
         line-height: $text-body;
         user-select: none;
+
+        &.primary {
+            color: $white;
+            background-color: $primary;
+            border: none;
+        }
     }
 </style>

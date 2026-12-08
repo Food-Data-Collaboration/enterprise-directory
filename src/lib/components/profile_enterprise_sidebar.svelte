@@ -10,30 +10,23 @@
     import HoursWeek from "./ui/hours_week.svelte";
     import Location from "$lib/components/ui/text_location.svelte";
     import type { Enterprise } from "$lib/models/enterprise";
-    import { fade } from "svelte/transition";
 
     let { enterprise, onback }: { enterprise: Enterprise; onback: () => void } =
         $props();
 </script>
 
-<article transition:fade>
-    <button
-        class="go-back"
-        type="button"
-        aria-label="Back to visible producers"
-        onclick={onback}
-    >
-        <ArrowLeft size="28" />
-    </button>
-    <h1>{enterprise.name}</h1>
-    {#if enterprise.logoUrl}
-        <img
-            class="logo"
-            src={enterprise.logoUrl}
-            alt="{enterprise.name} logo"
-        />
-    {/if}
-
+<article>
+    <header>
+        <button
+            class="go-back"
+            type="button"
+            aria-label="Back to visible producers"
+            onclick={onback}
+        >
+            <ArrowLeft size="28" />
+        </button>
+        <h2>{enterprise.name}</h2>
+    </header>
     <div id="gallery">
         {#if enterprise.promoImage}
             <img
@@ -47,9 +40,9 @@
 
     <div id="enterprise-details">
         <Location location={enterprise.addresses[0]?.formatted} />
-        <div class="tags">
+        <div class="tags primary">
             {#each enterprise.categories as tag (tag)}
-                <Tag text={tag} />
+                <Tag text={tag} className="primary" />
             {/each}
         </div>
         <p class="description">{enterprise.description}</p>
@@ -109,13 +102,23 @@
     article {
         display: grid;
         gap: $gap-large;
-        grid-template-columns: 40px 1fr 50px;
+        grid-template-columns: 40px 1fr;
         grid-template-areas:
-            "back title logo"
-            "photo photo photo"
-            "details details details"
-            "buy buy buy"
-            "deliver deliver deliver";
+            "head head"
+            "photo photo"
+            "details details"
+            "buy buy"
+            "deliver deliver";
+
+        header {
+            position: sticky;
+            top: 0;
+            display: flex;
+            gap: $gap;
+            grid-area: head;
+            background-color: $white;
+            padding: 24px 0 12px 0;
+        }
     }
 
     .go-back {
