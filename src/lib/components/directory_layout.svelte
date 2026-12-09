@@ -4,7 +4,7 @@
     import Map from "./map.svelte";
     import Directory from "./directory.svelte";
     import Header from "./header.svelte";
-    import VisibleEnterprises from "./visible_enterprises.svelte";
+    import EnterpriseResults from "./enterprise_results.svelte";
     import ProfileEnterpriseSidebar from "./profile_enterprise_sidebar.svelte";
     import { profileFromClick } from "$lib/models/profile_link";
     import type { Responsive } from "$lib/models/display_mode";
@@ -66,7 +66,7 @@
                 {:else if userState.sidebarView === "filters"}
                     <Filters />
                 {:else}
-                    <VisibleEnterprises />
+                    <EnterpriseResults />
                 {/if}
             </div>
         </aside>
@@ -178,14 +178,17 @@
             //     grid-area: 1 / 1;
             // }
 
-            // @include responsive-class(stacked) {
-            //     grid-template-rows: var(--ed-map-height, 80dvh) auto;
-            //     row-gap: $gap;
+            @include responsive-class(stacked) {
+                display: grid;
+                grid-template-rows: var(--ed-map-height, 80dvh) auto;
+                position: relative;
+                row-gap: $gap;
+                margin-top: -80px;
 
-            //     > :global(*) {
-            //         grid-area: auto;
-            //     }
-            // }
+                > :global(*) {
+                    grid-area: auto;
+                }
+            }
         }
     }
 

@@ -37,7 +37,6 @@
 </script>
 
 <div id="filters">
-    <p>{userState.visibleEnterprises.length} visible</p>
     <header>
         <div id="head-title">
             <button
@@ -180,7 +179,7 @@
         color: $white;
         border-radius: 0;
         box-shadow: $drop-shadow;
-        padding: $gap;
+        padding: $gap-large;
 
         h2 {
             font-weight: 500;

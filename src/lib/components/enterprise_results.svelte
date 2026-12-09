@@ -45,7 +45,7 @@
 
 <style lang="scss">
     article {
-        padding: $gap;
+        padding: $gap-large;
     }
     h3 {
         display: flex;

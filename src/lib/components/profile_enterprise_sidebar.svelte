@@ -104,7 +104,7 @@
             "details details"
             "buy buy"
             "deliver deliver";
-        padding: $gap;
+        padding: $gap-large;
 
         header {
             position: sticky;

@@ -294,9 +294,8 @@
                 grid-area: search;
                 position: relative;
                 display: inline-flex;
-                // Let the grid shrink it below the input's intrinsic width on narrow phones.
                 min-width: 0;
-                width: 400px;
+                width: 100%;
                 max-width: 768px;
                 flex-direction: row;
                 flex: 1;
@@ -309,8 +308,9 @@
                 box-shadow: $drop-shadow;
                 transition: box-shadow 200ms ease-in;
 
-                // Search only moves the map, so it has no use in the desktop directory view.
                 @include from($breakpoint-medium) {
+                    width: 400px;
+
                     &.hidden-desktop {
                         visibility: hidden;
                     }

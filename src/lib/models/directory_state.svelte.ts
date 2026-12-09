@@ -153,6 +153,17 @@ export class DirectoryState {
             ? enterprisesWithin(this.matchedEnterprises, this.mapBounds)
             : this.matchedEnterprises,
     );
+    /** Map-area results, or every filter match when none of them are in the map area. */
+    readonly resultsScope: "map" | "matched" = $derived(
+        this.visibleEnterprises.length === 0 &&
+            this.activeFilters > 0 &&
+            this.matchedEnterprises.length > 0
+            ? "matched"
+            : "map",
+    );
+    readonly results: Enterprise[] = $derived(
+        this.resultsScope === "matched" ? this.matchedEnterprises : this.visibleEnterprises,
+    );
     readonly mode: DisplayMode = $derived(this.current.mode);
     readonly tabs: Tabs[] = $derived(this.current.tabs);
     readonly visibleTab: Tabs = $derived(this.current.visibleTab);
