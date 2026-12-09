@@ -6,16 +6,23 @@
     import CardEnterprise from "./ui/card_enterprise.svelte";
 
     const userState = getDirectoryState();
+    const count = $derived(userState.results.length);
+    const noun = $derived(count === 1 ? "producer" : "producers");
 </script>
 
 <article>
     <h3>
-        {userState.visibleEnterprises.length}
-        producer{#if userState.visibleEnterprises.length > 1}s{/if}
-        within map area
+        {#if userState.resultsScope === "matched"}
+            {count} {noun} match your filters
+        {:else}
+            {count} {noun} within map area
+        {/if}
     </h3>
-    <ul class="visible-enterprises">
-        {#each userState.visibleEnterprises as enterprise (enterprise.id)}
+    {#if userState.resultsScope === "matched"}
+        <p class="scope-note">None are in this part of the map.</p>
+    {/if}
+    <ul class="enterprise-results">
+        {#each userState.results as enterprise (enterprise.id)}
             <li
                 in:scale={{ start: 0.45, duration: 250, easing: cubicOut }}
                 out:scale={{ start: 0.45, duration: 150 }}
@@ -24,7 +31,7 @@
                 <CardEnterprise {enterprise} />
             </li>
         {/each}
-        {#if userState.visibleEnterprises.length == 0}
+        {#if count === 0}
             <li
                 in:scale={{ start: 0.45, duration: 250, easing: cubicOut }}
                 out:scale={{ start: 0.45, duration: 150 }}
@@ -45,7 +52,13 @@
         justify-content: center;
     }
 
-    .visible-enterprises {
+    .scope-note {
+        margin: 0;
+        text-align: center;
+        opacity: 0.7;
+    }
+
+    .enterprise-results {
         display: flex;
         flex-direction: column;
         gap: $gap;
