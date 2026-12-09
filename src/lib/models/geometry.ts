@@ -29,13 +29,22 @@ export class Geometry {
     }
 
     /**
-     * An area from bare coordinates: a Polygon (rings of positions) or MultiPolygon (polygons),
-     * told apart by nesting depth. Null when empty or any other shape.
+     * An area from bare coordinates, told apart by nesting depth: a list of rings or a list of
+     * polygons. Null when empty or any other shape.
+     *
+     * The server sends a union of separate areas as a flat list of rings, which as a GeoJSON
+     * Polygon would make every ring after the first a hole. So several rings become a
+     * MultiPolygon of one-ring polygons.
      */
     static area(coordinates: Coordinates | null): Geometry | null {
         if (!coordinates || coordinates.length === 0) return null;
         const depth = Geometry.depth(coordinates);
-        return depth === 3 ? Geometry.of("Polygon", coordinates) : depth === 4 ? Geometry.of("MultiPolygon", coordinates) : null;
+        if (depth === 3) {
+            return coordinates.length === 1
+                ? Geometry.of("Polygon", coordinates)
+                : Geometry.of("MultiPolygon", (coordinates as Coordinates[]).map((ring) => [ring]) as Coordinates);
+        }
+        return depth === 4 ? Geometry.of("MultiPolygon", coordinates) : null;
     }
 
     /** 1 for a position, 2 for a list of positions, and so on. */

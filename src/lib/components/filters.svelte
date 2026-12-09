@@ -139,31 +139,6 @@
                 {/each}
             </div>
         </details>
-        <details id="certifications">
-            <summary>
-                <p>Certification</p>
-                <div>
-                    <!-- {#if userState.filters.certifications.length > 0}
-                        {userState.filters.certifications.length} selected
-                    {/if} -->
-                    <span><ArrowRight /></span>
-                </div>
-            </summary>
-            <div>
-                {#each userState.certificationOptions as certifications (certifications.operatorId)}
-                    <label for={certifications.operatorId}>
-                        <input
-                            type="checkbox"
-                            id={certifications.operatorId}
-                            name="certifications"
-                            value={certifications.operatorId}
-                            bind:group={userState.filters.certifications}
-                        />
-                        {certifications.operatorId}
-                    </label>
-                {/each}
-            </div>
-        </details>
     </div>
 </div>
 
@@ -196,7 +171,6 @@
     details {
         display: flex;
         flex-direction: column;
-        overflow: hidden;
         gap: 0;
         background-color: $light-black;
         border-radius: $radius-small;

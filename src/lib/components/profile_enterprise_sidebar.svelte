@@ -37,7 +37,7 @@
         <Location location={enterprise.addresses[0]?.formatted} />
         <div class="tags primary">
             {#each enterprise.categories as tag (tag)}
-                <Tag text={tag} className="primary" />
+                <Tag class="primary">{tag}</Tag>
             {/each}
         </div>
         <p class="description">{enterprise.description}</p>
@@ -46,7 +46,7 @@
                 <h3>Services</h3>
                 <div class="tags">
                     {#each enterprise.services as service (service)}
-                        <Tag text={service.name} />
+                        <Tag>{service.name}</Tag>
                     {/each}
                 </div>
             </div>

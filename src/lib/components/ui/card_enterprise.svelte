@@ -23,7 +23,7 @@
     <Location location={enterprise.addresses[0]?.formatted} />
     <div id="tags">
         {#each enterprise.categories as tag (tag)}
-            <Tag className="primary" text={tag} />
+            <Tag class="primary">{tag}</Tag>
         {/each}
     </div>
     <p class="card-description">{enterprise.description}</p>

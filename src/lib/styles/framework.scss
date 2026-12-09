@@ -4,10 +4,10 @@
 // styles live in a shadow root. It also stops the host page's font inheriting in.
 :root,
 :host {
-    font-family: 'Inter Variable', 'Inter', sans-serif;
+    font-family: $font-inter;
     font-optical-sizing: auto;
-    font-weight: 400;
-    background-color: #FFFFFF;
+    font-weight: $font-weight-normal;
+    background-color: $white;
 }
 
 h1,
@@ -15,7 +15,7 @@ h2,
 h3,
 h4 {
 
-    font-weight: 700;
+    font-weight: $font-weight-bold;
     line-height: 100%;
 }
 
@@ -44,8 +44,8 @@ h4 {
 }
 
 *:focus-visible {
-    outline-color: $secondary;
-    outline-offset: 3px;
+    outline-color: $primary;
+    outline-offset: 0px;
     outline-style: solid;
     outline-width: 2px;
 }
@@ -56,22 +56,32 @@ svg.lucide {
     min-width: fit-content;
 }
 
+.primary {
+    background-color: $primary;
+    color: $white;
+    border-color: $primary;
+}
+
 .danger {
     background-color: $danger-light;
     color: $danger;
+    border-color: $danger-light;
 }
 
 .warning {
     background-color: $warning-mid;
     color: $warning;
+    border-color: $warning-mid;
 }
 
 .info {
     background-color: $secondary-mid;
     color: $secondary;
+    border-color: $secondary-mid;
 }
 
 .success {
     background-color: $success-mid;
     color: $success;
+    border-color: $success-mid;
 }

@@ -63,8 +63,8 @@
         {/if}
         <div id="categories">
             <div>
-                {#each enterprise.categories as tag (tag)}
-                    <Tag text={tag} />
+                {#each enterprise.categories as category (category)}
+                    <Tag>{category}</Tag>
                 {/each}
             </div>
         </div>
@@ -73,17 +73,7 @@
             <h3>Services</h3>
             <div>
                 {#each enterprise.services as service (service)}
-                    <Tag text={service.name} />
-                {/each}
-            </div>
-        </div>
-        <div id="certifications">
-            <h3>Certifications</h3>
-            <div>
-                {#each enterprise.categories as tag (tag)}
-                    <span
-                        style="background-color:gray; width: 70px; height: 70px;"
-                    ></span>
+                    <Tag>{service.name}</Tag>
                 {/each}
             </div>
         </div>

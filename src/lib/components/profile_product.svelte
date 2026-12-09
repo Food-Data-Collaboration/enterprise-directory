@@ -42,7 +42,7 @@
     <!--
     <div id="tags">
         {#each enterprise.categories as tag (tag)}
-            <Tag text={tag} />
+            <Tag>{tag}<Tag/>
         {/each}
     </div>
     -->
