@@ -1,6 +1,7 @@
 <script lang="ts">
-    import { ArrowRight, X } from "@lucide/svelte";
+    import { X } from "@lucide/svelte";
     import Dropdown, { type DropdownOption } from "./ui/dropdown.svelte";
+    import FilterPanel from "./ui/filter_panel.svelte";
     import { analytics } from "$lib/analytics";
     import { getDirectoryState } from "$lib/models/directory_state.svelte";
 
@@ -54,51 +55,24 @@
     </header>
 
     <div id="filter-grid">
-        <details id="categories">
-            <summary>
-                <p>Category</p>
-                <div>
-                    <!-- {#if userState.filters.categories.length > 0}
-                        {userState.filters.categories.length} selected
-                    {/if} -->
-                    <span><ArrowRight /></span>
-                </div>
-            </summary>
+        <FilterPanel title="Category">
             <Dropdown
                 options={categoryOptions}
                 placeholder="Search for categories"
                 multiple
                 bind:selected={userState.filters.categories}
             />
-        </details>
-        <details id="services">
-            <summary>
-                <p>Services</p>
-                <div>
-                    <!-- {#if userState.filters.services.length > 0}
-                        {userState.filters.services.length} selected
-                    {/if} -->
-                    <span><ArrowRight /></span>
-                </div>
-            </summary>
+        </FilterPanel>
+        <FilterPanel title="Services">
             <Dropdown
                 options={serviceOptions}
                 placeholder="Search for services"
                 multiple
                 bind:selected={userState.filters.services}
             />
-        </details>
-        <details id="howtobuy">
-            <summary>
-                <p>How to buy</p>
-                <div>
-                    <!-- {#if userState.filters.howtobuy.length > 0}
-                        {userState.filters.howtobuy.length} selected
-                    {/if} -->
-                    <span><ArrowRight /></span>
-                </div>
-            </summary>
-            <div>
+        </FilterPanel>
+        <FilterPanel title="How to buy">
+            <div class="options">
                 {#each howtobuys as howtobuy (howtobuy.name)}
                     <label for={howtobuy.name}>
                         <input
@@ -112,19 +86,9 @@
                     </label>
                 {/each}
             </div>
-        </details>
-
-        <details id="deliveries">
-            <summary>
-                <p>Delivery & collection</p>
-                <div>
-                    <!-- {#if userState.filters.delivery.length > 0}
-                        {userState.filters.delivery.length} selected
-                    {/if} -->
-                    <span><ArrowRight /></span>
-                </div>
-            </summary>
-            <div>
+        </FilterPanel>
+        <FilterPanel title="Delivery & collection">
+            <div class="options">
                 {#each deliveries as delivery (delivery.name)}
                     <label for={delivery.name}>
                         <input
@@ -138,7 +102,7 @@
                     </label>
                 {/each}
             </div>
-        </details>
+        </FilterPanel>
     </div>
 </div>
 
@@ -148,7 +112,7 @@
         display: flex;
         flex-grow: 1;
         flex-direction: column;
-        gap: $gap-small;
+        gap: $gap-large;
         overflow: auto;
         background-color: $black;
         color: $white;
@@ -168,70 +132,18 @@
         }
     }
 
-    details {
+    .options {
         display: flex;
         flex-direction: column;
-        gap: 0;
-        background-color: $light-black;
-        border-radius: $radius-small;
-
-        div:not(.toggles) {
-            display: flex;
-            flex-direction: column;
-            gap: $gap;
-            color: $medium-gray;
-            font-weight: 400;
-        }
-
-        p {
-            font-weight: 400;
-        }
+        gap: $gap-xsmall;
+        color: $white;
+        font-weight: 400;
 
         label {
             cursor: pointer;
 
             input[type="checkbox"] {
                 cursor: pointer;
-            }
-        }
-
-        summary {
-            font-weight: bold;
-            cursor: pointer;
-            list-style: none;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding: $gap;
-            line-height: 24px;
-            letter-spacing: 0.5px;
-            user-select: none;
-
-            div {
-                display: flex;
-                flex-direction: column;
-            }
-        }
-
-        summary ~ div {
-            gap: $gap-xsmall;
-        }
-
-        &[open] {
-            border: 1px solid $primary-mid;
-            color: $primary-mid;
-            gap: $gap-xsmall;
-
-            overflow: visible;
-
-            &::details-content {
-                height: auto;
-                opacity: 1;
-                padding: 0 $gap $gap $gap;
-            }
-
-            summary span {
-                transform: rotate(90deg);
             }
         }
     }

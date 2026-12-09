@@ -35,12 +35,17 @@
 
     <div id="enterprise-details">
         <Location location={enterprise.addresses[0]?.formatted} />
-        <div class="tags primary">
-            {#each enterprise.categories as tag (tag)}
-                <Tag class="primary">{tag}</Tag>
-            {/each}
-        </div>
-        <p class="description">{enterprise.description}</p>
+
+        {#if enterprise.categories.length > 0}
+            <div class="tags">
+                {#each enterprise.categories as tag (tag)}
+                    <Tag>{tag}</Tag>
+                {/each}
+            </div>
+        {/if}
+        {#if enterprise.description}
+            <p class="description">{enterprise.description}</p>
+        {/if}
         {#if enterprise.services.length}
             <div class="group">
                 <h3>Services</h3>
@@ -54,7 +59,7 @@
     </div>
 
     <div id="how-to-buy">
-        <h2>How to buy</h2>
+        <h3>How to buy</h3>
         <section>
             <Panel title="Website" customIcon={Globe}>
                 <a rel="external" href={enterprise.website}>
@@ -76,7 +81,7 @@
     </div>
 
     <div id="delivery-collection">
-        <h2>Delivery and Collection</h2>
+        <h3>Delivery and Collection</h3>
         <section>
             <Panel title="Website" customIcon={Globe}>
                 <a rel="external" href={enterprise.website}>
@@ -184,7 +189,7 @@
         flex-direction: column;
         gap: $gap;
 
-        h2 {
+        h3 {
             text-align: left;
             align-self: flex-start;
         }

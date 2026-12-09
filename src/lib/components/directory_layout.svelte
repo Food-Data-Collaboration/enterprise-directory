@@ -73,7 +73,11 @@
             </div>
         </aside>
     {/if}
-    <main style:--ed-header-height={headerHeight ? `${headerHeight}px` : undefined}>
+    <main
+        style:--ed-header-height={headerHeight
+            ? `${headerHeight}px`
+            : undefined}
+    >
         <Header bind:height={headerHeight} />
         <section
             class:stacked-desktop={desktop.mode === "stacked"}
@@ -212,8 +216,6 @@
         z-index: 5;
         background-color: $transparent;
         width: 100%;
-        // Only animate the slide. Animating size (the old `all`) let the in-flow desktop
-        // sidebar lag behind window resizes and stretch the page, causing scrollbars.
         transition: transform 200ms ease-in-out;
         content-visibility: visible;
 

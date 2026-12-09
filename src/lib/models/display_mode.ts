@@ -1,6 +1,5 @@
 import type { Tabs } from "./tabs";
 
-
 export const DISPLAY_MODES = ["tabbed", "stacked", "map", "directory"] as const;
 export type DisplayMode = (typeof DISPLAY_MODES)[number];
 export const DEFAULT_DISPLAY_MODE: DisplayMode = "tabbed";

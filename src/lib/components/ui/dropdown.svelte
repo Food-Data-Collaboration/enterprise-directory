@@ -179,7 +179,6 @@
             hidden={!open}
         >
             {#each filtered as option, index (option.key)}
-                <!-- Keyboard handling lives on the combobox input; options never take focus. -->
                 <!-- svelte-ignore a11y_click_events_have_key_events -->
                 <li
                     id={optionId(index)}
@@ -221,20 +220,27 @@
         input {
             width: 100%;
             box-sizing: border-box;
-            border-radius: $radius-full;
+            border: none;
+            border-radius: $radius-large;
             color: black;
             padding: $gap-xsmall $gap-xsmall $gap-xsmall $gap;
+            outline-offset: 0;
 
             ::placeholder {
                 color: $placeholder;
             }
         }
     }
+    input[aria-expanded="true"] {
+        border-bottom-left-radius: 0;
+        border-bottom-right-radius: 0;
+    }
 
     [role="listbox"] {
         position: absolute;
-        inset-inline: 0;
-        top: 100%;
+        width: calc(100% + 4px);
+        top: calc(100% - 2px);
+        left: -2px;
         z-index: 10;
         max-height: 15rem;
         overflow-y: auto;
@@ -243,7 +249,10 @@
         list-style: none;
         background: white;
         color: black;
-        border: 1px solid gray;
+        border-bottom-left-radius: $radius-large;
+        border-bottom-right-radius: $radius-large;
+        border: 2px solid $primary-mid;
+        border-top: none;
 
         &[hidden] {
             display: none;
@@ -251,11 +260,12 @@
     }
 
     [role="option"] {
-        padding: 0.25rem 0.5rem;
+        padding: 8px 8px 8px 16px;
         cursor: pointer;
 
         &.active {
-            background: #e5eefb;
+            background: $primary-mid;
+            color: $white;
         }
 
         &[aria-selected="true"]::before {

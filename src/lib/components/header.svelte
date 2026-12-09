@@ -145,7 +145,6 @@
 <header>
     <div id="header-main" bind:offsetHeight={height}>
         <div id="head-tabs">
-            <!-- {#if userState.hasSidebar} -->
             <button
                 id="filter-menu"
                 aria-label="Filters"
@@ -161,7 +160,6 @@
                     ({userState.activeFilters})
                 {/if}
             </button>
-            <!-- {/if} -->
             <ButtonTabs />
         </div>
         <form
@@ -303,7 +301,7 @@
                 flex: 1;
                 align-items: center;
                 justify-self: end;
-                padding: $gap-small;
+                padding: $gap-small $gap-small $gap-small $gap;
                 gap: $gap-xsmall;
                 background-color: $white;
                 border-radius: $radius-full;
@@ -324,8 +322,6 @@
                 }
 
                 &:has(input:focus-visible) {
-                    outline: 2px solid $secondary;
-
                     &:not(.overlay) {
                         box-shadow: $cast-shadow;
                     }
@@ -399,7 +395,6 @@
                 padding: $gap;
                 background-color: $white;
                 border-radius: $radius-full;
-                outline-offset: -4px;
                 color: $black;
                 width: fit-content;
                 box-shadow: $drop-shadow;
@@ -413,10 +408,6 @@
                 &.active {
                     background-color: $black;
                     color: $white;
-                }
-
-                &:focus-visible {
-                    outline: 2px solid $secondary;
                 }
 
                 @include from($breakpoint-medium) {

@@ -171,9 +171,6 @@
             font-weight: 500;
             cursor: pointer;
             z-index: 2;
-            // Light text with `difference` renders dark over the white group
-            // and light over the black marker, so the colour swap tracks the
-            // marker exactly while it slides (no white-on-white mid-animation).
             color: $white;
             mix-blend-mode: difference;
         }

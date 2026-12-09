@@ -44,10 +44,34 @@ h4 {
 }
 
 *:focus-visible {
-    outline-color: $primary;
+    outline-color: $primary-mid;
     outline-offset: 0px;
     outline-style: solid;
     outline-width: 2px;
+}
+
+input[type=checkbox],
+input[type=radio] {
+    accent-color: $primary-mid;
+}
+
+label:has(input[type="checkbox"]:focus-visible) {
+
+    outline-color: $primary-mid;
+    outline-offset: 2px;
+    outline-style: solid;
+    outline-width: 2px;
+    border-radius: $radius-small;
+
+    input[type=checkbox] {
+        outline: none;
+        margin: 5px;
+    }
+}
+
+::placeholder {
+    color: $placeholder;
+    font-size: 0.875rem;
 }
 
 svg.lucide-icon,
