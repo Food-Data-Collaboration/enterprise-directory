@@ -214,6 +214,20 @@
             }
         }
 
+        :global(.maplibregl-ctrl-top-right) {
+            top: calc(var(--ed-header-height, 64px) + 16px);
+            right: $gap-xsmall;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: $gap-xsmall;
+        }
+
+        :global(.maplibregl-ctrl-top-right .maplibregl-ctrl) {
+            float: none;
+            margin: 0;
+        }
+
         // Third-party control: underline so its link isn't distinguished by colour alone.
         :global(.maplibregl-ctrl-attrib a) {
             text-decoration: underline;

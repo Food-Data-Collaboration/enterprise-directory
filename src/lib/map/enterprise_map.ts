@@ -166,11 +166,11 @@ export class EnterpriseMap {
         this.#map.touchZoomRotate.disableRotation();
         if (!bounds) this.#map.setMaxBounds(this.#map.getBounds());
 
+        this.#map.addControl(new NavigationControl({ showCompass: false }), "top-right");
         this.#map.addControl(
             new GeolocateControl({ positionOptions: { enableHighAccuracy: true } }),
-            "bottom-right",
+            "top-right",
         );
-        this.#map.addControl(new NavigationControl({ showCompass: false }), "bottom-right");
 
         if (options.onIdle) {
             const onIdle = options.onIdle;

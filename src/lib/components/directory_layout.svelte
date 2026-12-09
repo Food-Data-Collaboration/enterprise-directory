@@ -32,6 +32,8 @@
         userState.selectEnterprise(enterprise);
     }
 
+    let headerHeight = $state(0);
+
     let sidebarPanel: HTMLDivElement | undefined = $state();
     $effect(() => {
         if (userState.selectedEnterprise && sidebarPanel)
@@ -71,8 +73,8 @@
             </div>
         </aside>
     {/if}
-    <main>
-        <Header />
+    <main style:--ed-header-height={headerHeight ? `${headerHeight}px` : undefined}>
+        <Header bind:height={headerHeight} />
         <section
             class:stacked-desktop={desktop.mode === "stacked"}
             class:stacked-mobile={mobile.mode === "stacked"}

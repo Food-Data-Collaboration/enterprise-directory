@@ -11,6 +11,8 @@
     import { parseMapConfig } from "$lib/map/config";
     import { searchLocations, type GeoSearchResult } from "$lib/map/geosearch";
 
+    let { height = $bindable(0) }: { height?: number } = $props();
+
     let showOverlay: boolean = $state(false);
     const userState = getDirectoryState();
 
@@ -141,7 +143,7 @@
 </script>
 
 <header>
-    <div id="header-main">
+    <div id="header-main" bind:offsetHeight={height}>
         <div id="head-tabs">
             <!-- {#if userState.hasSidebar} -->
             <button
