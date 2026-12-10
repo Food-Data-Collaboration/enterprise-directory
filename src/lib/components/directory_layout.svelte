@@ -8,6 +8,8 @@
     import ProfileEnterpriseSidebar from "./profile_enterprise_sidebar.svelte";
     import { profileFromClick } from "$lib/models/profile_link";
     import type { Responsive } from "$lib/models/display_mode";
+    import type { Enterprise } from "$lib/models/enterprise";
+    import { containerTransform } from "$lib/motion/container_transform";
     import { getDirectoryState } from "$lib/models/directory_state.svelte";
 
     const userState = getDirectoryState();
@@ -34,11 +36,36 @@
 
     let headerHeight = $state(0);
 
-    let sidebarPanel: HTMLDivElement | undefined = $state();
+    let sidebarScroll: HTMLDivElement | undefined = $state();
+    let profileLayer: HTMLDivElement | undefined = $state();
+    const profileOpen = $derived(
+        userState.sidebarView === "profile" &&
+            userState.selectedEnterprise !== null,
+    );
+
+    // Switching profiles while one is open starts the new one at the top.
     $effect(() => {
-        if (userState.selectedEnterprise && sidebarPanel)
-            sidebarPanel.scrollTop = 0;
+        if (userState.selectedEnterprise && profileLayer)
+            profileLayer.scrollTop = 0;
     });
+
+    /** The enterprise's result card, if it's on screen in the sidebar list: the morph's origin. */
+    function cardFor(enterprise: Enterprise): Element | null {
+        if (!sidebarScroll) return null;
+        const card = sidebarScroll
+            .querySelector(
+                `a[data-profile-id="${CSS.escape(enterprise.profileId)}"]`,
+            )
+            ?.closest(".card");
+        if (!card) return null;
+        const rect = card.getBoundingClientRect();
+        const view = sidebarScroll.getBoundingClientRect();
+        const onScreen =
+            rect.bottom > view.top &&
+            rect.top < view.bottom &&
+            rect.height > 0;
+        return onScreen ? card : null;
+    }
 
     const both = <T,>(pick: (view: typeof desktop) => T): Responsive<T> => ({
         desktop: pick(desktop),
@@ -59,16 +86,37 @@
                 !userState.selectedEnterprise}
             class:hide-desktop={!userState.sidebarOpen}
         >
-            <div class="sidebar-panel" bind:this={sidebarPanel}>
-                {#if userState.sidebarView === "profile" && userState.selectedEnterprise}
-                    <ProfileEnterpriseSidebar
-                        enterprise={userState.selectedEnterprise}
-                        onback={() => userState.closeSidebar()}
-                    />
-                {:else if userState.sidebarView === "filters"}
-                    <Filters />
-                {:else}
-                    <EnterpriseResults />
+            <div class="sidebar-panel">
+                <!-- The list stays mounted under an open profile, keeping its scroll for Back. -->
+                <div
+                    class="sidebar-scroll"
+                    bind:this={sidebarScroll}
+                    inert={profileOpen}
+                >
+                    {#if userState.sidebarView === "filters"}
+                        <Filters />
+                    {:else}
+                        <EnterpriseResults />
+                    {/if}
+                </div>
+                {#if profileOpen && userState.selectedEnterprise}
+                    {@const enterprise = userState.selectedEnterprise}
+                    <div
+                        class="profile-layer"
+                        bind:this={profileLayer}
+                        transition:containerTransform={{
+                            origin: cardFor(enterprise),
+                        }}
+                    >
+                        {#key enterprise.id}
+                            <div class="profile-content">
+                                <ProfileEnterpriseSidebar
+                                    {enterprise}
+                                    onback={() => userState.closeSidebar()}
+                                />
+                            </div>
+                        {/key}
+                    </div>
                 {/if}
             </div>
         </aside>
@@ -200,13 +248,36 @@
 
     .sidebar-panel {
         z-index: 10;
+        position: relative;
         display: flex;
         flex-grow: 1;
         flex-direction: column;
-        overflow: auto;
+        overflow: hidden;
         width: calc($sidebar-width-large + $gap);
         background-color: $white;
         box-shadow: $cast-shadow;
+    }
+
+    .sidebar-scroll {
+        // Contain the cards' z-index so the profile layer covers them.
+        isolation: isolate;
+        display: flex;
+        flex-grow: 1;
+        flex-direction: column;
+        min-height: 0;
+        overflow: auto;
+    }
+
+    .profile-layer {
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        overflow: auto;
+        background-color: $white;
+    }
+
+    .profile-content {
+        opacity: var(--ct-content-opacity, 1);
     }
 
     aside {
