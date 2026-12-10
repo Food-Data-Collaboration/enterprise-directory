@@ -222,7 +222,7 @@
             box-sizing: border-box;
             border: none;
             border-radius: $radius-large;
-            color: black;
+            color: $black;
             padding: $gap-xsmall $gap-xsmall $gap-xsmall $gap;
             outline-offset: 0;
 
@@ -247,8 +247,8 @@
         margin: 0;
         padding: 0;
         list-style: none;
-        background: white;
-        color: black;
+        background: $white;
+        color: $black;
         border-bottom-left-radius: $radius-large;
         border-bottom-right-radius: $radius-large;
         border: 2px solid $primary-mid;

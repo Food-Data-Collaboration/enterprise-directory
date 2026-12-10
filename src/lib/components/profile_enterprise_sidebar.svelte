@@ -101,7 +101,7 @@
 <style lang="scss">
     article {
         display: grid;
-        gap: $gap-large;
+        gap: $gap;
         grid-template-columns: 40px 1fr;
         grid-template-areas:
             "head head"

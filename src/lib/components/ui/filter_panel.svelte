@@ -4,18 +4,21 @@
 
     let {
         title,
+        summaryStatus,
         children,
     }: {
         title: string;
+        summaryStatus?: string;
         children: Snippet;
     } = $props();
 </script>
 
 <details>
     <summary>
-        <p>{title}</p>
+        <h4>{title}</h4>
         <div>
-            <span><ArrowRight /></span>
+            <span class="status">{summaryStatus}</span>
+            <span class="icon"><ArrowRight /></span>
         </div>
     </summary>
     {@render children()}
@@ -25,9 +28,10 @@
     details {
         display: flex;
         flex-direction: column;
-        gap: 0;
+        padding: calc($gap * 1.25) $gap $gap $gap;
         background-color: $light-black;
         border-radius: $radius-small;
+        border: 2px solid $transparent;
 
         summary {
             font-weight: bold;
@@ -36,39 +40,44 @@
             display: flex;
             justify-content: space-between;
             align-items: center;
-            padding: $gap;
-            line-height: 24px;
-            letter-spacing: 0.5px;
             user-select: none;
             border-radius: $radius-small;
 
-            p {
-                font-weight: 400;
+            h4 {
+                font-weight: 500;
+                line-height: 150%;
+                letter-spacing: 0.5px;
             }
 
             div {
                 display: flex;
-                flex-direction: column;
+                flex-direction: row;
+                gap: $gap-small;
                 color: $medium-gray;
                 font-weight: 400;
+            }
+
+            .icon {
+                transition: transform 200ms ease-in-out;
             }
         }
 
         &[open] {
             border: 2px solid $primary-mid;
             color: $primary-mid;
-            gap: $gap-xsmall;
+            gap: calc($gap * 1.25);
 
             overflow: visible;
 
             &::details-content {
                 height: auto;
                 opacity: 1;
-                padding: 0 $gap $gap $gap;
             }
 
-            summary span {
-                transform: rotate(90deg);
+            summary {
+                .icon {
+                    transform: rotate(90deg);
+                }
             }
         }
     }

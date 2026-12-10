@@ -8,7 +8,14 @@
     font-optical-sizing: auto;
     font-weight: $font-weight-normal;
     background-color: $white;
+
+    --boundary: 8px;
+
+    @include from($breakpoint-medium) {
+        --boundary: 24px;
+    }
 }
+
 
 h1,
 h2,

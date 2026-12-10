@@ -344,7 +344,7 @@
                     background-color: $white;
 
                     &::placeholder {
-                        color: $placeholder;
+                        font-size: 1rem;
                     }
 
                     &:focus-visible {

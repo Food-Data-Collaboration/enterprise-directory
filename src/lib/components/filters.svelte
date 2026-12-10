@@ -55,7 +55,10 @@
     </header>
 
     <div id="filter-grid">
-        <FilterPanel title="Category">
+        <FilterPanel
+            title="Category"
+            summaryStatus={userState.filters.categories.length + " selected"}
+        >
             <Dropdown
                 options={categoryOptions}
                 placeholder="Search for categories"
@@ -63,7 +66,10 @@
                 bind:selected={userState.filters.categories}
             />
         </FilterPanel>
-        <FilterPanel title="Services">
+        <FilterPanel
+            title="Services"
+            summaryStatus={userState.filters.services.length + " selected"}
+        >
             <Dropdown
                 options={serviceOptions}
                 placeholder="Search for services"
@@ -71,7 +77,10 @@
                 bind:selected={userState.filters.services}
             />
         </FilterPanel>
-        <FilterPanel title="How to buy">
+        <FilterPanel
+            title="How to buy"
+            summaryStatus={userState.filters.howtobuy.length + " selected"}
+        >
             <div class="options">
                 {#each howtobuys as howtobuy (howtobuy.name)}
                     <label for={howtobuy.name}>
@@ -87,7 +96,10 @@
                 {/each}
             </div>
         </FilterPanel>
-        <FilterPanel title="Delivery & collection">
+        <FilterPanel
+            title="Delivery & collection"
+            summaryStatus={userState.filters.delivery.length + " selected"}
+        >
             <div class="options">
                 {#each deliveries as delivery (delivery.name)}
                     <label for={delivery.name}>

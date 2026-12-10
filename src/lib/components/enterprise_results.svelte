@@ -61,8 +61,8 @@
     .enterprise-results {
         display: flex;
         flex-direction: column;
-        gap: $gap;
-        margin: calc(3 * $gap) 0;
+        gap: $gap-large;
+        margin: $gap-large 0 0 0;
         padding: 0;
         list-style: none;
 

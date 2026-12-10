@@ -206,7 +206,7 @@
         overflow: auto;
         width: calc($sidebar-width-large + $gap);
         background-color: $white;
-        box-shadow: $drop-shadow;
+        box-shadow: $cast-shadow;
     }
 
     aside {
