@@ -8,7 +8,7 @@ import { analytics } from "$lib/analytics";
 import type { Product } from "./product";
 import type { MapView } from "$lib/map/enterprise_map";
 import type { GeoSearchResult } from "$lib/map/geosearch";
-import { enterprisesWithin, type Bounds } from "$lib/map/config";
+import { boundsCentre, enterprisesByDistance, enterprisesWithin, type Bounds } from "$lib/map/config";
 import { DISPLAY_MODE, DISPLAY_MODE_MOBILE, ENABLE_PRODUCTS, SIDEBAR_STATE } from "$app/env/public";
 import { parseSidebarState, type SidebarState } from "./sidebar_state";
 import {
@@ -25,6 +25,7 @@ import type { Certification } from "./certification";
 import type { Directory } from "./directory";
 import { activeFilterCount, filterEnterprises } from "./enterprise_filter";
 import type { SidebarHistory } from "./sidebar_history";
+import type { HoverSource } from "./hover";
 
 const PRODUCTS_ENABLED = ENABLE_PRODUCTS === "true";
 
@@ -34,6 +35,20 @@ export class DirectoryState {
     matchedEnterprises: Enterprise[] = $derived(filterEnterprises(this.enterprises, this.filters));
     products = $state<Product[]>([]);
     selectedEnterprise = $state<Enterprise | null>(null);
+    #hovered = $state<Record<HoverSource, string | null>>({ pointer: null, focus: null });
+    /**
+     * Under the mouse or keyboard focus as a card or a map marker; both show it hovered. The
+     * mouse wins, and moving it away falls back to whatever still has focus.
+     */
+    readonly hoveredEnterpriseId: string | null = $derived(
+        this.#hovered.pointer ?? this.#hovered.focus,
+    );
+
+    /** Start or end one source's hover; ending only clears it if it's still on that enterprise. */
+    hover(source: HoverSource, enterpriseId: string, active: boolean): void {
+        if (active) this.#hovered[source] = enterpriseId;
+        else if (this.#hovered[source] === enterpriseId) this.#hovered[source] = null;
+    }
     selectedProduct = $state<Product | null>(null);
     isLoadingEnterprises = $state(true);
     hasFetchedEnterprises = $state(false);
@@ -161,9 +176,14 @@ export class DirectoryState {
             ? "matched"
             : "map",
     );
-    readonly results: Enterprise[] = $derived(
-        this.resultsScope === "matched" ? this.matchedEnterprises : this.visibleEnterprises,
-    );
+    /** Nearest the map's centre first, the most relevant; unsorted while the map is hidden. */
+    readonly results: Enterprise[] = $derived.by(() => {
+        const results =
+            this.resultsScope === "matched" ? this.matchedEnterprises : this.visibleEnterprises;
+        return this.mapBounds && this.current.mapVisible
+            ? enterprisesByDistance(results, boundsCentre(this.mapBounds))
+            : results;
+    });
     readonly mode: DisplayMode = $derived(this.current.mode);
     readonly tabs: Tabs[] = $derived(this.current.tabs);
     readonly visibleTab: Tabs = $derived(this.current.visibleTab);

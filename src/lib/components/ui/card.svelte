@@ -1,6 +1,7 @@
 <script lang="ts">
     import { type Snippet } from "svelte";
     import type { ResolvedPathname } from "$app/types";
+    import type { HoverSource } from "$lib/models/hover";
     import {
         profileAttributes,
         type ProfileRef,
@@ -12,6 +13,8 @@
         link,
         profile,
         landscape,
+        hovered = false,
+        onhoverchange,
         analyticsCallback,
         children,
     }: {
@@ -20,12 +23,46 @@
         link?: ResolvedPathname;
         profile?: ProfileRef;
         landscape?: boolean;
+        /** Shown hovered, e.g. while its map marker is. */
+        hovered?: boolean;
+        /** A mouse moved onto or off the card, or keyboard focus (focus-visible) entered or left it. */
+        onhoverchange?: (source: HoverSource, active: boolean) => void;
         analyticsCallback: () => void;
         children: Snippet;
     } = $props();
+
+    function onpointerenter(event: PointerEvent) {
+        // Mouse only: a tap's emulated hover would never end.
+        if (event.pointerType === "mouse") onhoverchange?.("pointer", true);
+    }
+
+    function onpointerleave() {
+        onhoverchange?.("pointer", false);
+    }
+
+    function onfocusin(event: FocusEvent) {
+        // Keyboard focus only, not the focus a mouse click leaves behind.
+        if ((event.target as Element).matches(":focus-visible"))
+            onhoverchange?.("focus", true);
+    }
+
+    function onfocusout(event: FocusEvent) {
+        const root = event.currentTarget as Element;
+        if (!root.contains(event.relatedTarget as Node | null))
+            onhoverchange?.("focus", false);
+    }
 </script>
 
-<div class:landscape class="card">
+<div
+    class:landscape
+    class:hovered
+    class="card"
+    {onpointerenter}
+    {onpointerleave}
+    {onfocusin}
+    {onfocusout}
+    role="presentation"
+>
     <div class="card-image">
         <img src={image} alt={title + " marketing image"} />
     </div>
@@ -63,6 +100,7 @@
             transform 200ms ease-in;
 
         &:hover,
+        &.hovered,
         &:focus-within {
             box-shadow: $cast-shadow;
             transform: scale(1.01);

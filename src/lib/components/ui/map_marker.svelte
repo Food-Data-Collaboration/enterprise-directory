@@ -2,7 +2,8 @@
     let { image, count }: { image?: string; count?: number } = $props();
 </script>
 
-<!-- Scaled when selected: the map sets .map-marker-selected on the element this mounts into. -->
+<!-- Scaled when selected, hovered or keyboard-focused: the map sets .map-marker-selected /
+     .map-marker-hovered on the element this mounts into, which is also the one that takes focus. -->
 <span class="pin">
     <svg width="64" height="64" xmlns="http://www.w3.org/2000/svg">
         <g filter="url(#filter0_d_142_10290)">
@@ -21,6 +22,11 @@
 </span>
 
 <style lang="scss">
+    // The enlarged, recoloured pin is the focus indicator; the default ring would sit on its tip.
+    :global(:focus-visible:has(> .pin)) {
+        outline: none;
+    }
+
     $transition: 250ms cubic-bezier(0.34, 1.56, 0.64, 1);
 
     .pin {
@@ -30,7 +36,9 @@
         transform-origin: 30.5px 31.5px;
         transition: transform $transition;
 
-        :global(.map-marker-selected) > & {
+        :global(.map-marker-selected) > &,
+        :global(.map-marker-hovered) > &,
+        :global(:focus-visible) > & {
             transform: scale(1.2);
         }
 
@@ -48,7 +56,9 @@
         fill: $black;
         transition: fill 250ms ease-in-out;
 
-        :global(.map-marker-selected) & {
+        :global(.map-marker-selected) &,
+        :global(.map-marker-hovered) &,
+        :global(:focus-visible) > .pin & {
             fill: $selected;
         }
     }

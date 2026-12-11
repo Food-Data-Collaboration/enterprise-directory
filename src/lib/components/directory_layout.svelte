@@ -1,5 +1,6 @@
 <script lang="ts">
     import { onMount } from "svelte";
+    import { fade } from "svelte/transition";
     import Filters from "./filters.svelte";
     import Map from "./map.svelte";
     import Directory from "./directory.svelte";
@@ -43,11 +44,13 @@
             userState.selectedEnterprise !== null,
     );
 
-    // Switching profiles while one is open starts the new one at the top.
-    $effect(() => {
-        if (userState.selectedEnterprise && profileLayer)
-            profileLayer.scrollTop = 0;
-    });
+    // Switching profiles while one is open: the old one fades out where it's scrolled to, then
+    // the new one fades in from the top.
+    const PROFILE_FADE_OUT_MS = 150;
+    const PROFILE_FADE_IN_MS = 200;
+    function scrollProfileToTop() {
+        if (profileLayer) profileLayer.scrollTop = 0;
+    }
 
     /** The enterprise's result card, if it's on screen in the sidebar list: the morph's origin. */
     function cardFor(enterprise: Enterprise): Element | null {
@@ -109,7 +112,15 @@
                         }}
                     >
                         {#key enterprise.id}
-                            <div class="profile-content">
+                            <div
+                                class="profile-content"
+                                in:fade={{
+                                    duration: PROFILE_FADE_IN_MS,
+                                    delay: PROFILE_FADE_OUT_MS,
+                                }}
+                                out:fade={{ duration: PROFILE_FADE_OUT_MS }}
+                                onoutroend={scrollProfileToTop}
+                            >
                                 <ProfileEnterpriseSidebar
                                     {enterprise}
                                     onback={() => userState.closeSidebar()}
@@ -272,11 +283,17 @@
         position: absolute;
         inset: 0;
         z-index: 1;
+        // One cell, so a profile fading out and the next fading in overlap rather than stack.
+        display: grid;
+        grid-template: auto / minmax(0, 1fr);
+        align-content: start;
         overflow: auto;
         background-color: $white;
     }
 
     .profile-content {
+        grid-area: 1 / 1;
+        min-width: 0;
         opacity: var(--ct-content-opacity, 1);
     }
 

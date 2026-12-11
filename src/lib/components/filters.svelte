@@ -39,25 +39,23 @@
 
 <div id="filters">
     <header>
-        <div id="head-title">
-            <button
-                id="close-filters"
-                class="btn"
-                onclick={() => userState.toggleFilters()}
-            >
-                <X size="32" />
-            </button>
-            <h2>Filter producers</h2>
-            <button id="clear-filters" class="btn" onclick={clearFilters}>
-                Clear all
-            </button>
-        </div>
+        <button
+            id="close-filters"
+            class="btn"
+            onclick={() => userState.toggleFilters()}
+        >
+            <X size="32" />
+        </button>
+        <h2>Filter producers</h2>
     </header>
 
     <div id="filter-grid">
+        <button id="clear-filters" class="btn" onclick={clearFilters}>
+            Clear all
+        </button>
         <FilterPanel
             title="Category"
-            summaryStatus={userState.filters.categories.length + " selected"}
+            filtersSelected={userState.filters.categories.length}
         >
             <Dropdown
                 options={categoryOptions}
@@ -68,7 +66,7 @@
         </FilterPanel>
         <FilterPanel
             title="Services"
-            summaryStatus={userState.filters.services.length + " selected"}
+            filtersSelected={userState.filters.services.length}
         >
             <Dropdown
                 options={serviceOptions}
@@ -79,7 +77,7 @@
         </FilterPanel>
         <FilterPanel
             title="How to buy"
-            summaryStatus={userState.filters.howtobuy.length + " selected"}
+            filtersSelected={userState.filters.howtobuy.length}
         >
             <div class="options">
                 {#each howtobuys as howtobuy (howtobuy.name)}
@@ -98,7 +96,7 @@
         </FilterPanel>
         <FilterPanel
             title="Delivery & collection"
-            summaryStatus={userState.filters.delivery.length + " selected"}
+            filtersSelected={userState.filters.delivery.length}
         >
             <div class="options">
                 {#each deliveries as delivery (delivery.name)}
@@ -134,6 +132,7 @@
 
         h2 {
             font-weight: 500;
+            justify-self: center;
         }
 
         #filter-grid {
@@ -167,27 +166,15 @@
 
         &#clear-filters {
             text-decoration: underline;
+            justify-self: start;
         }
     }
 
     header {
         display: flex;
-        flex-direction: column;
-        justify-content: space-between;
-        gap: $gap-xsmall;
-
-        #head-title {
-            display: inline-flex;
-            flex-direction: row;
-            justify-content: space-between;
-
-            // #close-filters {
-            //     display: block;
-            //     @include from($breakpoint-medium) {
-            //         display: none;
-            //     }
-            // }
-        }
+        flex-direction: row;
+        align-items: center;
+        gap: $gap;
     }
 
     label {

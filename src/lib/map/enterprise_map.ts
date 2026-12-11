@@ -13,6 +13,7 @@ import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 // MapLibre's CSS in its shadow root instead (styles.web-component.ts).
 import "maplibre-gl/dist/maplibre-gl.css";
 import type { Enterprise } from "$lib/models/enterprise";
+import type { HoverSource } from "$lib/models/hover";
 import type { Bounds, LngLat, MapConfig } from "./config";
 import { EnterpriseClusters, type MapItem } from "./clusters";
 import {
@@ -54,6 +55,8 @@ export interface EnterpriseMapOptions {
     onBoundsChange?: (bounds: Bounds) => void;
     /** A single enterprise's marker was clicked (not a cluster). */
     onEnterpriseClick?: (enterprise: Enterprise) => void;
+    /** A mouse moved onto or off a single enterprise's marker, or keyboard focus did. */
+    onEnterpriseHover?: (source: HoverSource, enterprise: Enterprise, active: boolean) => void;
     /** The map itself was clicked, not a marker. */
     onBackgroundClick?: () => void;
 }
@@ -93,6 +96,8 @@ const MARKER_STAGGER_MS = 25;
 const MARKER_STAGGER_MAX_MS = 400;
 /** Set on a selected enterprise's pin element; map_marker.svelte styles it. */
 export const SELECTED_CLASS = "map-marker-selected";
+/** Set on a hovered enterprise's pin element, from the map or a linked card; styled like selected. */
+export const HOVERED_CLASS = "map-marker-hovered";
 
 const easeOut = (t: number) => 1 - (1 - t) ** 3;
 const progress = (elapsed: number, start: number, end: number) =>
@@ -121,9 +126,12 @@ export class EnterpriseMap {
     readonly #leaving = new Set<ItemMarker>();
     /** The enterprise whose marker is shown as selected, if any. */
     #selectedId: string | null = null;
+    /** The enterprise whose marker is shown as hovered, if any. */
+    #hoveredId: string | null = null;
     /** Pop-ins held (showing their first frame) until the map is first shown. */
     #heldPops: Animation[] | null = [];
     readonly #onEnterpriseClick: ((enterprise: Enterprise) => void) | undefined;
+    readonly #onEnterpriseHover: EnterpriseMapOptions["onEnterpriseHover"];
     #zoomLevel = Number.NaN;
     #idleTimer: ReturnType<typeof setTimeout> | undefined;
     readonly #resizeObserver = new ResizeObserver(() => this.#map.resize());
@@ -143,6 +151,7 @@ export class EnterpriseMap {
         this.#config = config;
         this.#renderer = renderer;
         this.#onEnterpriseClick = options.onEnterpriseClick;
+        this.#onEnterpriseHover = options.onEnterpriseHover;
         this.#clusters = new EnterpriseClusters({
             radius: config.clusterRadius,
             maxZoom: config.clusterMaxZoom,
@@ -249,6 +258,15 @@ export class EnterpriseMap {
         this.#selectedId = enterpriseId;
         if (previous) this.#markSelected(this.#markers.get(`enterprise:${previous}`), false);
         if (enterpriseId) this.#markSelected(this.#markers.get(`enterprise:${enterpriseId}`), true);
+    }
+
+    /** Mark one enterprise's marker as hovered (styled like selected), or none. */
+    setHovered(enterpriseId: string | null): void {
+        if (enterpriseId === this.#hoveredId) return;
+        const previous = this.#hoveredId;
+        this.#hoveredId = enterpriseId;
+        if (previous) this.#markHovered(this.#markers.get(`enterprise:${previous}`), false);
+        if (enterpriseId) this.#markHovered(this.#markers.get(`enterprise:${enterpriseId}`), true);
     }
 
     setEnterprises(enterprises: Enterprise[]): void {
@@ -470,17 +488,58 @@ export class EnterpriseMap {
     #markSelected(entry: ItemMarker | undefined, selected: boolean): void {
         if (!entry) return;
         entry.inner.classList.toggle(SELECTED_CLASS, selected);
-        // Above its neighbours, as it's drawn larger.
-        entry.marker.getElement().style.zIndex = selected ? "1" : "";
+        this.#raise(entry);
+    }
+
+    #markHovered(entry: ItemMarker | undefined, hovered: boolean): void {
+        if (!entry) return;
+        entry.inner.classList.toggle(HOVERED_CLASS, hovered);
+        this.#raise(entry);
+    }
+
+    /** Above its neighbours while drawn larger, i.e. selected or hovered. */
+    #raise(entry: ItemMarker): void {
+        const { classList } = entry.inner;
+        const raised = classList.contains(SELECTED_CLASS) || classList.contains(HOVERED_CLASS);
+        entry.marker.getElement().style.zIndex = raised ? "1" : "";
     }
 
     #addMarker(item: MapItem, members: string[]): ItemMarker {
         const pin = item.kind === "enterprise" ? this.#renderer.marker(item.enterprise) : this.#renderer.cluster(item.count);
         let onClick: (() => void) | undefined;
+        let unhover: (() => void) | undefined;
         if (item.kind === "enterprise") {
-            pin.element.title = item.enterprise.name;
+            const { enterprise } = item;
+            pin.element.title = enterprise.name;
             const select = this.#onEnterpriseClick;
-            if (select) onClick = () => select(item.enterprise);
+            if (select) onClick = () => select(enterprise);
+
+            const hover = this.#onEnterpriseHover;
+            if (hover) {
+                const active: Record<HoverSource, boolean> = { pointer: false, focus: false };
+                const set = (source: HoverSource, on: boolean) => {
+                    if (active[source] === on) return;
+                    active[source] = on;
+                    hover(source, enterprise, on);
+                };
+                const listeners: [string, (event: Event) => void][] = [
+                    // Mouse only: a tap's emulated hover would never end.
+                    ["pointerenter", (event) => {
+                        if ((event as PointerEvent).pointerType === "mouse") set("pointer", true);
+                    }],
+                    ["pointerleave", () => set("pointer", false)],
+                    // Keyboard focus only, not the focus a mouse click leaves behind.
+                    ["focus", () => set("focus", pin.element.matches(":focus-visible"))],
+                    ["blur", () => set("focus", false)],
+                ];
+                for (const [type, listener] of listeners) pin.element.addEventListener(type, listener);
+                unhover = () => {
+                    for (const [type, listener] of listeners) pin.element.removeEventListener(type, listener);
+                    // Removed from under the pointer or focus, so no leave or blur will come.
+                    set("pointer", false);
+                    set("focus", false);
+                };
+            }
         } else {
             pin.element.title = `${item.count} enterprises: zoom in`;
             onClick = () =>
@@ -489,9 +548,22 @@ export class EnterpriseMap {
                     zoom: Math.min(this.#clusters.expansionZoom(item.clusterId), this.#map.getMaxZoom()),
                 });
         }
+        let onKeydown: ((event: KeyboardEvent) => void) | undefined;
         if (onClick) {
+            const click = onClick;
             pin.element.style.cursor = "pointer";
-            pin.element.addEventListener("click", onClick);
+            pin.element.addEventListener("click", click);
+
+            // Reachable by Tab and activated like a button.
+            pin.element.tabIndex = 0;
+            pin.element.setAttribute("role", "button");
+            pin.element.setAttribute("aria-label", pin.element.title);
+            onKeydown = (event) => {
+                if (event.key !== "Enter" && event.key !== " ") return;
+                event.preventDefault();
+                click();
+            };
+            pin.element.addEventListener("keydown", onKeydown);
         }
 
         // Transforms need a box; the pin's tip is close to its centre, so it scales from there.
@@ -499,12 +571,7 @@ export class EnterpriseMap {
         const outer = document.createElement("div");
         outer.append(pin.element);
         const marker = new Marker({ element: outer }).setLngLat(item.lnglat).addTo(this.#map);
-        if (item.kind === "enterprise" && item.enterprise.id === this.#selectedId) {
-            pin.element.classList.add(SELECTED_CLASS);
-            outer.style.zIndex = "1";
-        }
-
-        return {
+        const entry: ItemMarker = {
             key: item.key,
             lnglat: item.lnglat,
             members,
@@ -512,9 +579,17 @@ export class EnterpriseMap {
             marker,
             cleanup: () => {
                 if (onClick) pin.element.removeEventListener("click", onClick);
+                if (onKeydown) pin.element.removeEventListener("keydown", onKeydown);
+                unhover?.();
                 pin.destroy();
             },
         };
+        if (item.kind === "enterprise") {
+            pin.element.classList.toggle(SELECTED_CLASS, item.enterprise.id === this.#selectedId);
+            pin.element.classList.toggle(HOVERED_CLASS, item.enterprise.id === this.#hoveredId);
+            this.#raise(entry);
+        }
+        return entry;
     }
 
     #clearMarkers(): void {

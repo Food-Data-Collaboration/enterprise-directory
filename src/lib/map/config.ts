@@ -75,3 +75,31 @@ export function enterprisesWithin(enterprises: Enterprise[], [sw, ne]: Bounds): 
         .filter(({ lnglat: { lng, lat } }) => lng >= sw.lng && lng <= ne.lng && lat >= sw.lat && lat <= ne.lat)
         .map(({ enterprise }) => enterprise);
 }
+
+const toMercatorY = (lat: number) => Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360));
+const fromMercatorY = (y: number) => (Math.atan(Math.exp(y)) * 360) / Math.PI - 90;
+
+/** The centre of the visible map: the Web Mercator midpoint, not the plain latitude average. */
+export function boundsCentre([sw, ne]: Bounds): LngLat {
+    return {
+        lng: (sw.lng + ne.lng) / 2,
+        lat: fromMercatorY((toMercatorY(sw.lat) + toMercatorY(ne.lat)) / 2),
+    };
+}
+
+/**
+ * Nearest to `centre` first; ties and enterprises without coordinates keep their input order,
+ * the latter at the end. Equirectangular distance: exact enough to rank at directory scale.
+ */
+export function enterprisesByDistance(enterprises: Enterprise[], centre: LngLat): Enterprise[] {
+    const cosLat = Math.cos((centre.lat * Math.PI) / 180);
+    const distance = new Map(
+        mappableEnterprises(enterprises).map(({ enterprise, lnglat }) => [
+            enterprise,
+            Math.hypot((lnglat.lng - centre.lng) * cosLat, lnglat.lat - centre.lat),
+        ]),
+    );
+    return enterprises.toSorted(
+        (a, b) => (distance.get(a) ?? Infinity) - (distance.get(b) ?? Infinity) || 0,
+    );
+}

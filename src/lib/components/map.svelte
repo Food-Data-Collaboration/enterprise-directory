@@ -53,7 +53,7 @@
 
     const renderer: MarkerRenderer = {
         marker: (enterprise) =>
-            render("span", MapMarker, { image: enterprise.logoUrl }),
+            render("span", MapMarker, { image: enterprise.promoImage }),
         cluster: (count) => render("span", MapMarker, { count }),
         point: (delay) => render("span", MapDistributionPoint, { delay }),
     };
@@ -87,6 +87,8 @@
                 onViewChange: (view) => (userState.mapView = view),
                 onBoundsChange: (bounds) => (userState.mapBounds = bounds),
                 onEnterpriseClick,
+                onEnterpriseHover: (source, enterprise, active) =>
+                    userState.hover(source, enterprise.id, active),
                 onBackgroundClick: userState.hasSidebar
                     ? undefined
                     : () => (highlighted = null),
@@ -115,6 +117,10 @@
 
     $effect(() => {
         map?.setSelected(shown?.id ?? null);
+    });
+
+    $effect(() => {
+        map?.setHovered(userState.hoveredEnterpriseId);
     });
 
     $effect(() => {
