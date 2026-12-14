@@ -56,7 +56,7 @@
 </script>
 
 {#snippet icon()}
-    <Search size="24" />
+    <Search size="18" />
 {/snippet}
 
 <div role="search">

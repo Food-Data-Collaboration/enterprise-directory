@@ -390,7 +390,7 @@
         align-items: center;
         gap: $gap-xsmall;
         background: $white;
-        border-radius: $radius-large;
+        border-radius: $radius-full;
 
         input {
             flex: 1;
@@ -398,7 +398,6 @@
             width: 100%;
             box-sizing: border-box;
             border: none;
-            border-radius: $radius-large;
             background: $white;
             color: $black;
             padding: $gap-xsmall $gap-xsmall $gap-xsmall $gap;
@@ -509,6 +508,7 @@
             overflow: hidden;
             text-overflow: ellipsis;
             white-space: nowrap;
+            line-height: 120%;
         }
     }
 

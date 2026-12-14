@@ -56,7 +56,11 @@
         {#each images as image, i (i)}
             {#if i === currentIndex}
                 <div class="slide" transition:fade={{ duration: 300 }}>
-                    <img src={image} alt={i.toString()} />
+                    {#if i == 0}
+                        <img src={image} loading="eager" alt={i.toString()} />
+                    {:else}
+                        <img src={image} loading="lazy" alt={i.toString()} />
+                    {/if}
                 </div>
             {/if}
         {/each}

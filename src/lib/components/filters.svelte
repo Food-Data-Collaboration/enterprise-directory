@@ -60,6 +60,7 @@
             <Dropdown
                 options={categoryOptions}
                 placeholder="Search for categories"
+                variant="pill"
                 multiple
                 bind:selected={userState.filters.categories}
             />
@@ -71,6 +72,7 @@
             <Dropdown
                 options={serviceOptions}
                 placeholder="Search for services"
+                variant="pill"
                 multiple
                 bind:selected={userState.filters.services}
             />

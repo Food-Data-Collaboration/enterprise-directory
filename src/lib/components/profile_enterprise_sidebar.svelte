@@ -26,6 +26,7 @@
         {#if enterprise.promoImage}
             <img
                 src={enterprise.promoImage}
+                loading="lazy"
                 alt="{enterprise.name} promo image"
             />
         {:else}

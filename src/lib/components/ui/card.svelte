@@ -95,9 +95,7 @@
         transform: scale(1);
         z-index: 40;
         overflow: hidden;
-        transition:
-            box-shadow 200ms ease-in,
-            transform 200ms ease-in;
+        transition: all 250ms cubic-bezier(1, 2, 0, 0.96);
 
         &:hover,
         &.hovered,
@@ -107,7 +105,7 @@
         }
 
         &:focus-within {
-            outline: 2px solid $secondary;
+            outline: 2px solid $primary;
         }
 
         &.landscape {

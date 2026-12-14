@@ -2,8 +2,6 @@
     let { image, count }: { image?: string; count?: number } = $props();
 </script>
 
-<!-- Scaled when selected, hovered or keyboard-focused: the map sets .map-marker-selected /
-     .map-marker-hovered on the element this mounts into, which is also the one that takes focus. -->
 <span class="pin">
     <svg width="64" height="64" xmlns="http://www.w3.org/2000/svg">
         <g filter="url(#filter0_d_142_10290)">
@@ -17,7 +15,7 @@
     {#if count !== undefined}
         <span class="badge cluster">{count}</span>
     {:else}
-        <span class="badge" style:background-image="url({image})"></span>
+        <img class="badge" src={image} alt="Promotional media" />
     {/if}
 </span>
 
@@ -27,13 +25,13 @@
         outline: none;
     }
 
-    $transition: 250ms cubic-bezier(0.34, 1.56, 0.64, 1);
+    $transition: 250ms cubic-bezier(1, 2, 0, 0.96);
 
     .pin {
         position: relative;
         display: block;
         // The pin's tip, so it grows upwards from the point it marks.
-        transform-origin: 30.5px 31.5px;
+        transform-origin: 32px 32px;
         transition: transform $transition;
 
         :global(.map-marker-selected) > &,
