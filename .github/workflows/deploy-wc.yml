@@ -17,6 +17,9 @@ env:
 jobs:
   build:
     runs-on: ubuntu-latest
+    # The web component bakes these values into the bundle. Set them as Variables
+    # (not Secrets: they ship to browsers) on the `production` Environment.
+    environment: production
 
     steps:
       - name: Checkout
@@ -33,6 +36,13 @@ jobs:
 
       - name: Run tests
         run: npm test --if-present
+
+      # Writes every Environment Variable, so new keys in src/env.config.ts need no
+      # workflow change. The build itself fails if a required one is missing.
+      - name: Write build env
+        env:
+          VARS_JSON: ${{ toJSON(vars) }}
+        run: jq -r 'to_entries[] | "\(.key)=\(.value)"' <<< "$VARS_JSON" > .env.production.local
 
       - name: Build web component
         run: npm run build:web-component
