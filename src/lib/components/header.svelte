@@ -173,7 +173,7 @@
                 gap: $gap-xsmall;
                 line-height: 1rem;
                 right: $gap;
-                padding: $gap;
+                padding: 14px;
                 background-color: $white;
                 border-radius: $radius-full;
                 color: $black;

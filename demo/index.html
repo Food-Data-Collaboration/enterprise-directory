@@ -6,47 +6,426 @@
 	<meta name="viewport" content="width=device-width, initial-scale=1" />
 	<title>enterprise-directory web component</title>
 
+	<link rel="preconnect" href="https://fonts.googleapis.com" />
+	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+	<link
+		href="https://fonts.googleapis.com/css2?family=Karla:wght@400;600;700&family=Lato:wght@700&family=Oswald:wght@400;500&display=swap"
+		rel="stylesheet" />
+
 	<style>
+		*,
+		*::before,
+		*::after {
+			box-sizing: border-box;
+		}
+
 		body {
 			margin: 0;
-			font-family: Georgia, serif;
-			background: #f3e9d8;
-		}
-
-		h1,
-		h2,
-		p {
-			color: #8b0000;
-		}
-
-		.host-chrome {
-			padding: 1.5rem;
+			min-height: 100vh;
+			display: flex;
+			flex-direction: column;
+			font-family: Karla, 'Helvetica Neue', Arial, sans-serif;
+			font-size: 18px;
+			color: #444;
+			background: #fff;
 		}
 
 		a {
-			color: #8b0000;
+			color: inherit;
+			text-decoration: none;
+		}
+
+		a:hover {
+			color: #eabe12;
+		}
+
+		.container {
+			width: 100%;
+			max-width: 1170px;
+			margin: 0 auto;
+			padding: 0 15px;
+		}
+
+		/* Grey squircle icons standing in for social media links */
+		.social {
+			display: flex;
+			gap: 6px;
+		}
+
+		.social a {
+			display: grid;
+			place-items: center;
+			width: 28px;
+			height: 28px;
+			border-radius: 8px;
+			background: grey;
+			color: #fff;
+			font-size: 12px;
+			font-weight: 700;
+		}
+
+		.social a:hover {
+			color: #fff;
+			transform: scale(1.1);
+		}
+
+		/* ---------- Top bar ---------- */
+		.top-bar {
+			background: #f3efe6;
+			border-bottom: 1px solid #f7f7f7;
+			font-size: 14px;
+		}
+
+		.top-bar .container {
+			display: flex;
+			justify-content: space-between;
+			align-items: center;
+			gap: 1rem;
+			padding-top: 6px;
+			padding-bottom: 6px;
+		}
+
+		/* ---------- Header ---------- */
+		.site-header {
+			position: sticky;
+			top: 0;
+			z-index: 10;
+			background: #fff;
+			border-bottom: 1px solid #f5f5f5;
+		}
+
+		.site-header .container {
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			gap: 1rem;
+			height: 95px;
+		}
+
+		.logo {
+			display: block;
+			height: 65px;
+			width: auto;
+		}
+
+		.main-nav {
+			display: flex;
+			flex-wrap: wrap;
+			justify-content: center;
+			font-size: 15px;
+			font-weight: 600;
+			text-transform: uppercase;
+			color: #252525;
+		}
+
+		.main-nav a {
+			padding: 0 8px;
+		}
+
+		.header-icons {
+			display: flex;
+			gap: 1rem;
+			font-size: 20px;
+			color: #252525;
+		}
+
+		.menu-bars,
+		.mobile-spacer {
+			display: none;
+			width: 40px;
+			font-size: 26px;
+			color: #222;
+		}
+
+		/* ---------- Join / donate strip ---------- */
+		.header-banner {
+			background: #c65b4b;
+			border-bottom: 2px solid #e2e2e2;
+			color: #f3efe6;
+			font-size: 16px;
+		}
+
+		.header-banner .container {
+			display: grid;
+			grid-template-columns: repeat(3, 1fr);
+			gap: 1rem;
+			padding-top: 12px;
+			padding-bottom: 12px;
+			text-align: center;
+		}
+
+		.header-banner a {
+			color: #333;
+			font-weight: 700;
+		}
+
+		.header-banner a:hover {
+			color: #1dc6df;
+		}
+
+		/* ---------- Page heading banner ---------- */
+		.page-heading {
+			background: linear-gradient(135deg, #5a6b4a, #3b3a2e);
+			position: relative;
+			color: #fff;
+		}
+
+		.page-heading::before {
+			content: '';
+			position: absolute;
+			inset: 0;
+			background: #222;
+			opacity: 0.57;
+		}
+
+		.page-heading .container {
+			position: relative;
+			padding-top: 90px;
+			padding-bottom: 90px;
+		}
+
+		.page-heading h1 {
+			margin: 0;
+			font-family: Oswald, sans-serif;
+			font-weight: 500;
+			font-size: 56px;
+			line-height: 1.18;
+			letter-spacing: 0.9px;
+			text-transform: uppercase;
+		}
+
+		.page-heading p {
+			margin: 0.5rem 0 0;
+			font-family: Oswald, sans-serif;
+			font-size: 26px;
+			letter-spacing: 3px;
+		}
+
+		/* ---------- Content ---------- */
+		main {
+			flex: 1;
+			padding: 30px 0 60px;
+		}
+
+		.directory-frame {
+			height: 75vh;
+			min-height: 500px;
+		}
+
+		/* ---------- Footer ---------- */
+		.site-footer {
+			background: #252525;
+			border-top: 1px solid #333;
+			color: #999;
+			font-size: 14px;
+		}
+
+		.site-footer .container {
+			display: grid;
+			grid-template-columns: repeat(4, 1fr);
+			gap: 30px;
+			padding-top: 60px;
+			padding-bottom: 60px;
+		}
+
+		.site-footer h3 {
+			margin: 0 0 0.9em;
+			font-family: Lato, sans-serif;
+			font-size: 13px;
+			letter-spacing: 1px;
+			line-height: 1.3;
+			text-transform: uppercase;
+			color: #999;
+		}
+
+		.site-footer p {
+			margin: 0 0 1em;
+			line-height: 1.6;
+		}
+
+		.site-footer a {
+			color: #ccc;
+		}
+
+		.site-footer h3 a {
+			color: #999;
+		}
+
+		.site-footer h3 a:hover,
+		.site-footer a:hover {
+			color: #e3be43;
+		}
+
+		.site-footer .social a {
+			background: #000;
+			color: #fff;
+		}
+
+		/* ---------- Small screens ---------- */
+		@media (max-width: 1024px) {
+			.top-bar {
+				display: none;
+			}
+
+			.site-header .container {
+				height: 70px;
+			}
+
+			.logo {
+				height: 48px;
+			}
+
+			.main-nav,
+			.header-icons {
+				display: none;
+			}
+
+			.menu-bars,
+			.mobile-spacer {
+				display: block;
+			}
+
+			.page-heading .container {
+				padding-top: 50px;
+				padding-bottom: 50px;
+			}
+
+			.page-heading h1 {
+				font-size: 36px;
+			}
+
+			.page-heading p {
+				font-size: 18px;
+				letter-spacing: 2px;
+			}
+
+			.site-footer .container {
+				grid-template-columns: repeat(2, 1fr);
+				padding-top: 40px;
+				padding-bottom: 40px;
+			}
+		}
+
+		@media (max-width: 640px) {
+			.header-banner .container {
+				grid-template-columns: 1fr;
+				gap: 6px;
+			}
+
+			main {
+				padding: 15px 0 30px;
+			}
+
+			main .container {
+				padding: 0 6px;
+			}
+
+			.directory-frame {
+				height: 80vh;
+			}
+
+			.site-footer .container {
+				grid-template-columns: 1fr;
+			}
 		}
 	</style>
 </head>
 
 <body>
-	<div class="host-chrome">
-		<h1>Host page</h1>
-		<p>
-			This heading and paragraph are styled by the host page. They should stay
-			Georgia and dark red. The component below should not.
-		</p>
+	<div class="top-bar">
+		<div class="container">
+			<div class="social">
+				<a href="#" aria-label="X">X</a>
+				<a href="#" aria-label="Facebook">f</a>
+				<a href="#" aria-label="Vimeo">V</a>
+				<a href="#" aria-label="Instagram">IG</a>
+			</div>
+			<div>The Landworkers' Alliance - farmers, growers, foresters and land-based workers.</div>
+		</div>
 	</div>
 
-	<div style="width:480px; height:600px; outline:2px dashed #8b0000">
-		<enterprise-directory></enterprise-directory>
+	<header class="site-header">
+		<div class="container">
+			<a href="#" class="menu-bars" aria-label="Menu">&#9776;</a>
+			<a href="#">
+				<img class="logo"
+					src="https://landworkersalliance.org.uk/wp-content/uploads/2014/12/logo_black_transparent.png"
+					alt="The Landworkers' Alliance" />
+			</a>
+			<nav class="main-nav" aria-label="Main">
+				<a href="#">About</a>
+				<a href="#">News</a>
+				<a href="#">Campaigns &amp; Policy</a>
+				<a href="#">Projects</a>
+				<a href="#">Media</a>
+				<a href="#">Training &amp; Support</a>
+				<a href="#">Events</a>
+				<a href="#">Shop</a>
+				<a href="#">Login</a>
+			</nav>
+			<div class="header-icons">
+				<a href="#" aria-label="Contact">&#9993;</a>
+				<a href="#" aria-label="Search">&#9906;</a>
+			</div>
+			<span class="mobile-spacer"></span>
+		</div>
+	</header>
+
+	<div class="header-banner">
+		<div class="container">
+			<div>&#10003; <a href="#">Join Us</a> as a Member</div>
+			<div>&#10047; <a href="#">Join Us</a> as a Supporter</div>
+			<div>&#9829; <a href="#">Donate Now</a> to the LWA</div>
+		</div>
 	</div>
 
-	<div class="host-chrome">
-		<h2>Below the component</h2>
-		<p>Host page again.</p>
-	</div>
+	<section class="page-heading">
+		<div class="container">
+			<h1>Enterprise Directory</h1>
+			<p>Find farmers, growers and foresters near you</p>
+		</div>
+	</section>
 
+	<main>
+		<div class="container">
+			<div class="directory-frame">
+				<enterprise-directory></enterprise-directory>
+			</div>
+		</div>
+	</main>
+
+	<footer class="site-footer">
+		<div class="container">
+			<div>
+				<h3>The Landworkers' Alliance</h3>
+				<p>An alliance of farmers, growers, foresters and land-based workers.</p>
+				<p>Companies House number: 09386794<br />VAT Registration No: 357649258</p>
+				<p>&copy;2026 The Landworkers' Alliance</p>
+			</div>
+			<div>
+				<h3><a href="#">Privacy Policy</a></h3>
+				<h3><a href="#">Equality and Diversity Statement</a></h3>
+				<h3><a href="#">Articles of Association</a></h3>
+				<h3><a href="#">Our Funders</a></h3>
+				<h3><a href="#">Jobs</a></h3>
+				<h3><a href="#">Contact Us</a></h3>
+			</div>
+			<div>
+				<h3><a href="#">Subscribe to our Newsletter</a></h3>
+				<div class="social">
+					<a href="#" aria-label="X">X</a>
+					<a href="#" aria-label="Facebook">f</a>
+					<a href="#" aria-label="Vimeo">V</a>
+					<a href="#" aria-label="Instagram">IG</a>
+				</div>
+			</div>
+			<div>
+				<h3>La Via Campesina</h3>
+				<p>We are members of <a href="#"><strong>La Via Campesina</strong></a>, the international peasant
+					movement.</p>
+			</div>
+		</div>
+	</footer>
 
 	<script type="module" src="https://dev.wc.sioldata.com/enterprise-directory.js"></script>
 </body>
