@@ -70,3 +70,26 @@ jobs:
           tags: |
             ${{ env.IMAGE }}:latest
             ${{ env.IMAGE }}:${{ github.sha }}
+
+      - name: Redeploy on Jelastic
+        env:
+          JELASTIC_API_HOST: ${{ secrets.JELASTIC_API_HOST }}
+          JELASTIC_TOKEN: ${{ secrets.JELASTIC_TOKEN }}
+          JELASTIC_ENV_NAME: ${{ secrets.JELASTIC_ENV_NAME }}
+          JELASTIC_NODE_ID: ${{ secrets.JELASTIC_NODE_ID }}
+          IMAGE_TAG: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+
+          RESPONSE=$(curl --fail-with-body --silent --show-error \
+            --request POST \
+            --get \
+            "https://${JELASTIC_API_HOST}/1.0/environment/control/rest/redeploycontainers" \
+            --data-urlencode "token=${JELASTIC_TOKEN}" \
+            --data-urlencode "envName=${JELASTIC_ENV_NAME}" \
+            --data-urlencode "nodeId=${JELASTIC_NODE_ID}" \
+            --data-urlencode "tag=${IMAGE_TAG}")
+
+          echo "$RESPONSE"
+
+          echo "$RESPONSE" | jq -e '.result == 0' > /dev/null
