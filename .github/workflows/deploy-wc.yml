@@ -2,10 +2,10 @@ name: Build Enterprise Directory Web Component
 
 on:
   push:
-    branches: [main]
+    branches: [master]
 
   pull_request:
-    branches: [main]
+    branches: [master]
 
 permissions:
   contents: read
