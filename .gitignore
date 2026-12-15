@@ -1,6 +1,7 @@
 node_modules
 plan.md
 .*
+!.github
 
 # Output
 .output
