@@ -3,7 +3,7 @@ FROM nginx:alpine
 
 COPY docker/nginx.conf /etc/nginx/conf.d/default.conf
 
-COPY dist/ /usr/share/nginx/html/
+COPY dist/web-component/ /usr/share/nginx/html/
 
 EXPOSE 80
 
