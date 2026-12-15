@@ -38,7 +38,6 @@ export interface RenderedElement {
 export interface MarkerRenderer {
     marker(enterprise: Enterprise): RenderedElement;
     cluster(count: number): RenderedElement;
-    /** An overlay point, e.g. a distribution point; anchored at its bottom edge. */
     point(delayMs: number): RenderedElement;
 }
 
@@ -51,13 +50,9 @@ export interface EnterpriseMapOptions {
     onIdle?: () => void;
     initialView?: MapView;
     onViewChange?: (view: MapView) => void;
-    /** The visible area: on load, after each move or zoom ends, and on resize. */
     onBoundsChange?: (bounds: Bounds) => void;
-    /** A single enterprise's marker was clicked (not a cluster). */
     onEnterpriseClick?: (enterprise: Enterprise) => void;
-    /** A mouse moved onto or off a single enterprise's marker, or keyboard focus did. */
     onEnterpriseHover?: (source: HoverSource, enterprise: Enterprise, active: boolean) => void;
-    /** The map itself was clicked, not a marker. */
     onBackgroundClick?: () => void;
 }
 
@@ -66,7 +61,6 @@ interface PlacedMarker {
     cleanup: () => void;
 }
 
-/** An enterprise or cluster marker, with what it needs to animate between clusterings. */
 interface ItemMarker extends PlacedMarker, Placement {
     /** Inside the marker element, so it can be animated: MapLibre owns the outer transform. */
     inner: HTMLElement;
@@ -85,7 +79,6 @@ const OVERLAY_COLOUR = "#007AFF";
 const TRANSPARENT = "rgba(0, 0, 0, 0)";
 const FILL_OPACITY = 0.15;
 
-// Overlay animation: the outline traces, then the fill fades up as it closes.
 const TRACE_MS = 700;
 const FILL_START_MS = 500;
 const FILL_END_MS = 1000;
@@ -94,15 +87,12 @@ const POINT_STAGGER_MS = 60;
 const MARKER_STAGGER_MS = 25;
 /** …up to this delay, so a full map doesn't trickle in. */
 const MARKER_STAGGER_MAX_MS = 400;
-/** Set on a selected enterprise's pin element; map_marker.svelte styles it. */
 export const SELECTED_CLASS = "map-marker-selected";
-/** Set on a hovered enterprise's pin element, from the map or a linked card; styled like selected. */
 export const HOVERED_CLASS = "map-marker-hovered";
 
 const easeOut = (t: number) => 1 - (1 - t) ** 3;
 const progress = (elapsed: number, start: number, end: number) =>
     easeOut(Math.min(Math.max((elapsed - start) / (end - start), 0), 1));
-/** Coloured along the first `t` (0–1) of each line, transparent after; fully coloured at 1. */
 const traced = (t: number): ["step", ["line-progress"], string, number, string] => [
     "step",
     ["line-progress"],
@@ -122,13 +112,9 @@ export class EnterpriseMap {
     readonly #renderer: MarkerRenderer;
     readonly #clusters: EnterpriseClusters;
     readonly #markers = new Map<string, ItemMarker>();
-    /** Markers animating away; removed when done. */
     readonly #leaving = new Set<ItemMarker>();
-    /** The enterprise whose marker is shown as selected, if any. */
     #selectedId: string | null = null;
-    /** The enterprise whose marker is shown as hovered, if any. */
     #hoveredId: string | null = null;
-    /** Pop-ins held (showing their first frame) until the map is first shown. */
     #heldPops: Animation[] | null = [];
     readonly #onEnterpriseClick: ((enterprise: Enterprise) => void) | undefined;
     readonly #onEnterpriseHover: EnterpriseMapOptions["onEnterpriseHover"];
@@ -251,7 +237,6 @@ export class EnterpriseMap {
         ];
     }
 
-    /** Mark one enterprise's marker as selected (enlarged and recoloured by its styles), or none. */
     setSelected(enterpriseId: string | null): void {
         if (enterpriseId === this.#selectedId) return;
         const previous = this.#selectedId;
@@ -260,7 +245,6 @@ export class EnterpriseMap {
         if (enterpriseId) this.#markSelected(this.#markers.get(`enterprise:${enterpriseId}`), true);
     }
 
-    /** Mark one enterprise's marker as hovered (styled like selected), or none. */
     setHovered(enterpriseId: string | null): void {
         if (enterpriseId === this.#hoveredId) return;
         const previous = this.#hoveredId;
@@ -282,7 +266,6 @@ export class EnterpriseMap {
         }
     }
 
-    /** Draw extra areas and points (replacing any already drawn), or clear them with null. */
     setOverlay(overlay: MapOverlay | null, { fit = true }: { fit?: boolean } = {}): void {
         this.#overlay = overlay;
         const generation = ++this.#overlayGeneration;
@@ -348,7 +331,6 @@ export class EnterpriseMap {
         }
     }
 
-    /** Fresh data, drawn invisibly until it's played. */
     #setOverlayData(overlay: MapOverlay | null): void {
         if (!this.#overlayReady) return;
         this.#paintOverlay(0, 0);
@@ -360,7 +342,6 @@ export class EnterpriseMap {
             ?.setData(overlay ? overlayOutlines(overlay) : EMPTY_FEATURES);
     }
 
-    /** `trace` and `fill` run 0–1. */
     #paintOverlay(trace: number, fill: number): void {
         if (!this.#overlayReady) return;
         this.#map.setPaintProperty(OUTLINE_LAYER, "line-gradient", traced(trace));
@@ -400,11 +381,7 @@ export class EnterpriseMap {
         });
     }
 
-    /**
-     * Show the markers for the current zoom, animating the change: clusters that split send
-     * their markers out from where they were, and markers that merge are pulled into their
-     * new cluster. `reloaded` when the enterprises changed, as cluster keys are then reused.
-     */
+    /** Pass `reloaded` when the enterprises changed, as cluster keys are then reused. */
     #syncMarkers(reloaded = false): void {
         this.#zoomLevel = Math.floor(this.#map.getZoom());
         const items = this.#clusters.itemsAt(this.#zoomLevel);
@@ -464,7 +441,6 @@ export class EnterpriseMap {
         });
     }
 
-    /** Screen pixels from `from` to `to`. */
     #offset(from: LngLat, to: LngLat): { x: number; y: number } {
         const a = this.#map.project(from);
         const b = this.#map.project(to);
@@ -497,7 +473,6 @@ export class EnterpriseMap {
         this.#raise(entry);
     }
 
-    /** Above its neighbours while drawn larger, i.e. selected or hovered. */
     #raise(entry: ItemMarker): void {
         const { classList } = entry.inner;
         const raised = classList.contains(SELECTED_CLASS) || classList.contains(HOVERED_CLASS);
@@ -554,7 +529,6 @@ export class EnterpriseMap {
             pin.element.style.cursor = "pointer";
             pin.element.addEventListener("click", click);
 
-            // Reachable by Tab and activated like a button.
             pin.element.tabIndex = 0;
             pin.element.setAttribute("role", "button");
             pin.element.setAttribute("aria-label", pin.element.title);

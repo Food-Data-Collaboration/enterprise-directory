@@ -7,7 +7,6 @@ export class Product {
     description: string = "";
     /** Taxonomy URI as served, e.g. ".../productTypes.rdf#vegetable". */
     type: string = "";
-    /** Readable product type, e.g. "Vegetable". */
     typeLabel: string = "";
     image: string = "";
     url: string = "";

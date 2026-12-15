@@ -11,7 +11,6 @@ const vevent = (start: string | null, end: string | null, rrule: string | null) 
 
 const schedule = (vevents: Vevent[], timeZone = UK): Schedule => ({ place: new Place(), vevents, timeZone });
 
-/** The week as a { day: hours } object, for short assertions. */
 const week = (...vevents: Vevent[]) => Object.fromEntries(weekHours(schedule(vevents), NOW));
 
 const closedExcept = (open: Record<string, string>) => ({
@@ -117,7 +116,6 @@ describe("openDays", () => {
 });
 
 describe("recurrenceHours", () => {
-    /** The pattern text for one rule, starting at 09:00 UK time on Saturday 5 December 2026. */
     const pattern = (rrule: string | null, start = "2026-12-05T09:00:00Z") => {
         const rows = recurrenceHours(schedule([vevent(start, start.replace("T09", "T13"), rrule)]), NOW);
         return rows.map(([text]) => text)[0] ?? null;

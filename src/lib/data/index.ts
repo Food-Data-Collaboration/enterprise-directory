@@ -7,10 +7,8 @@ import { DummyEnterpriseSource } from "./dummy";
 export type Fetch = typeof globalThis.fetch;
 
 export interface EnterpriseSource {
-    /** The whole graph: enterprises, products, places, sale sessions, services… */
     fetchDirectory(fetcher?: Fetch): Promise<Directory>;
     cachedDirectory?(): Directory | null;
-    /** Shorthand for `(await fetchDirectory()).enterprises`. */
     fetchEnterprises(fetcher?: Fetch): Promise<Enterprise[]>;
     cached?(): Enterprise[] | null;
 }

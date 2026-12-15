@@ -1,5 +1,4 @@
 <script lang="ts">
-    /** Milliseconds before it pops in, to stagger several pins. */
     let { delay = 0 }: { delay?: number } = $props();
 </script>
 

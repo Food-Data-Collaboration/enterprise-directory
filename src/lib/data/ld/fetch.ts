@@ -2,7 +2,6 @@ import { mapGraph, type GraphData } from "./mapping";
 
 type Fetch = typeof globalThis.fetch;
 
-/** Containers on the data host with records we map. Only organisations are required. */
 export const CONTAINERS = [
     "organizations",
     "organization_addresses",
@@ -34,11 +33,9 @@ export const CONTAINERS = [
 
 const REQUIRED: readonly string[] = ["organizations"];
 
-/** Containers only fetched when products are enabled (ENABLE_PRODUCTS). */
 export const PRODUCT_CONTAINERS: readonly string[] = ["salesessions", "catalog_items", "supplied_products", "offers"];
 
 export interface FetchGraphOptions {
-    /** Fetch the product containers too. Defaults to true. */
     products?: boolean;
 }
 
@@ -48,11 +45,7 @@ async function fetchContainer(fetcher: Fetch, url: string): Promise<unknown> {
     return response.json();
 }
 
-/**
- * Fetch every container in parallel and map them into one graph. A failing optional
- * container is logged and treated as empty, so it can't take the directory down.
- * With `products: false` the product containers are skipped entirely.
- */
+/** A failing optional container is treated as empty, so it can't take the directory down. */
 export async function fetchGraph(
     dataHost: string,
     fetcher: Fetch = globalThis.fetch,

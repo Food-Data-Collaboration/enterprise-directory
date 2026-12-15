@@ -4,7 +4,6 @@ import { Geometry } from "#lib/models/geometry.ts";
 import type { Coordinates } from "#lib/data/ld/mapping.ts";
 import type { Bounds, LngLat } from "./config";
 
-/** Extra shapes drawn over the map: areas (polygons) and point markers. */
 export interface MapOverlay {
     areas: Geometry[];
     points: LngLat[];
@@ -14,7 +13,6 @@ export interface MapOverlay {
 
 export const EMPTY_FEATURES: FeatureCollection = { type: "FeatureCollection", features: [] };
 
-/** An enterprise's delivery area and distribution points, anchored on its pin. */
 export function overlayForEnterprise(enterprise: Enterprise): MapOverlay {
     return {
         areas: enterprise.deliveryArea ? [enterprise.deliveryArea] : [],
@@ -58,7 +56,6 @@ function positions(coordinates: Coordinates): LngLat[] {
     return (coordinates as unknown[]).flatMap((child) => (Array.isArray(child) ? positions(child as Coordinates) : []));
 }
 
-/** Everything in the overlay, anchor included; null when there's nothing besides the anchor. */
 export function overlayBounds(overlay: MapOverlay): Bounds | null {
     const all = [...overlay.areas.flatMap((area) => positions(area.coordinates)), ...overlay.points];
     if (all.length === 0) return null;

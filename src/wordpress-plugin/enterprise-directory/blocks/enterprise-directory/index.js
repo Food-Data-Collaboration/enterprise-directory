@@ -1,6 +1,4 @@
 /**
- * Editor script for the Enterprise Directory block.
- *
  * Written against the `wp.*` globals with no JSX, so the plugin ships without a build
  * step and can be dropped straight into wp-content/plugins.
  */
@@ -23,8 +21,6 @@
 	var DEFAULT_WIDTH = settings.defaultWidth || '100%';
 
 	/**
-	 * Load the web component module into the document that actually contains the block.
-	 *
 	 * The block editor canvas is its own iframe and custom element registries are
 	 * per-window, so a module enqueued into the outer admin page would never upgrade
 	 * <enterprise-directory> inside the canvas. Injecting into node.ownerDocument works

@@ -3,7 +3,6 @@ import { toDate } from "./uri";
 
 export type Weekday = "MO" | "TU" | "WE" | "TH" | "FR" | "SA" | "SU";
 
-/** The parts of an iCalendar RRULE we read, e.g. "FREQ=WEEKLY;BYDAY=MO,TU". */
 export interface Recurrence {
     frequency: string;
     interval: number;
@@ -20,10 +19,8 @@ export interface Recurrence {
 
 const WEEKDAYS = new Set<string>(["MO", "TU", "WE", "TH", "FR", "SA", "SU"]);
 
-/** A recurring calendar event (iCalendar VEVENT): when template sale sessions happen. */
 export class Vevent {
     id: string = "";
-    /** The first occurrence. */
     start: Date | null = null;
     end: Date | null = null;
     rrule: string = "";
@@ -71,7 +68,6 @@ export class Vevent {
         };
     }
 
-    /** A comma-separated list of non-zero integers, e.g. "1,-1". */
     static parseIntegers(value: string | undefined): number[] {
         return (value ?? "")
             .split(",")

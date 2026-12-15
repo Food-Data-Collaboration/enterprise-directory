@@ -1,7 +1,6 @@
 import type { Enterprise } from "./enterprise";
 import { idKey } from "./lookup";
 
-/** The selected option keys per filter, as held by FilterState. */
 export interface FilterSelection {
     categories: readonly string[];
     services: readonly string[];
@@ -14,12 +13,11 @@ export type FilterKey = keyof FilterSelection;
 
 export const FILTER_KEYS: readonly FilterKey[] = ["categories", "services", "howtobuy", "delivery", "certifications"];
 
-/** Whether an enterprise has any of the selected options (keys already normalised). */
 type Rule = (enterprise: Enterprise, selected: ReadonlySet<string>) => boolean;
 
 /**
- * One rule per filter. How to buy and delivery have no rule until their options come from
- * data, so selecting them doesn't narrow anything yet.
+ * How to buy and delivery have no rule until their options come from data, so selecting
+ * them doesn't narrow anything yet.
  */
 const RULES: Partial<Record<FilterKey, Rule>> = {
     categories: (enterprise, selected) =>
@@ -42,7 +40,6 @@ export function matchesFilters(enterprise: Enterprise, filters: FilterSelection)
     });
 }
 
-/** The enterprises passing every filter. Normalises each selection once rather than per enterprise. */
 export function filterEnterprises(enterprises: readonly Enterprise[], filters: FilterSelection): Enterprise[] {
     const active = FILTER_KEYS.flatMap((key) => {
         const rule = RULES[key];

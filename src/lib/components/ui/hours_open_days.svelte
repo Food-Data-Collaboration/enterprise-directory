@@ -20,7 +20,7 @@
     dl {
         display: grid;
         grid-template-columns: max-content 1fr;
-        gap: 0.5rem 1.5rem; /* row-gap column-gap */
+        gap: 0.5rem 1.5rem;
         margin: 0;
     }
 

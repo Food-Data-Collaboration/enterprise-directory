@@ -10,28 +10,21 @@ export interface PlaceLinks {
     mainContact: Person | null;
     saleSessions: SaleSession[];
     shippingOptions: ShippingOption[];
-    /** From the place's GeoJSON feature. */
     geometry: Geometry | null;
 }
 
-/** Somewhere sales happen: a farm shop, market stall, collection point or online shop. */
 export class Place {
     id: string = "";
     name: string = "";
     url: string = "";
     phone: string = "";
-    /** Online-only, e.g. a web shop; null when the server doesn't say. */
     isVirtual: boolean | null = null;
-    /** Null for places with no physical address, e.g. an online shop. */
     address: Address | null = null;
-    /** Where the place is, from its GeoJSON feature (usually a point). */
     geometry: Geometry | null = null;
     mainContact: Person | null = null;
     saleSessions: SaleSession[] = [];
-    /** Options picked up at, or delivered to, this place. */
     shippingOptions: ShippingOption[] = [];
 
-    /** The address's position, else the feature's point. */
     get lnglat(): LngLat | null {
         return this.address?.lnglat ?? this.geometry?.lnglat ?? null;
     }

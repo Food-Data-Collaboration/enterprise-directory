@@ -10,7 +10,6 @@
 
     let { enterprise }: { enterprise: Enterprise } = $props();
 
-    // Linked with the enterprise's map marker: hovering either shows both hovered.
     const userState = getDirectoryState();
     const hovered = $derived(userState.hoveredEnterpriseId === enterprise.id);
 

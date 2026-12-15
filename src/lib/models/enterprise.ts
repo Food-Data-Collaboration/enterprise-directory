@@ -16,7 +16,6 @@ import type { TemplateSaleSession } from "./template_sale_session";
 import type { Vevent } from "./vevent";
 import { idFromUri } from "./uri";
 
-/** An enterprise's resolved links, built by Directory.fromData. */
 export interface EnterpriseLinks {
     addresses: Address[];
     products: Product[];
@@ -39,7 +38,6 @@ export class Enterprise {
     description: string = "";
     longDescription: string = "";
     profileId: string = "";
-    /** Category names, for tags; see organizationCategories. */
     categories: string[] = [];
     organizationCategories: OrganizationCategory[] = [];
     logoUrl: string = "";
@@ -53,33 +51,24 @@ export class Enterprise {
     vatStatus: boolean | null = null;
     csa: string = "";
 
-    /** Products as listed for sale, with stock, SKU and offers. */
     catalogItems: CatalogItem[] = [];
     socialMedia: SocialMedia[] = [];
     services: Service[] = [];
-    /** Where the enterprise sells (from its template sale sessions). */
     places: Place[] = [];
-    /** Its recurring sessions at those places, with their schedules. */
     templateSaleSessions: TemplateSaleSession[] = [];
-    /** Dated sessions hosted at those places. */
     saleSessions: SaleSession[] = [];
-    /** Its own shipping options plus those of its places and sale sessions. */
     shippingOptions: ShippingOption[] = [];
     coordinations: Coordination[] = [];
-    /** Other enterprises this one is affiliated to (ids; see Directory.enterprise). */
     affiliatedIds: string[] = [];
     certifications: Certification[] = [];
     certificationIds: string[] = [];
     /** Customer categories aren't served yet; kept as ids. */
     customerCategoryIds: string[] = [];
-    /** Where the enterprise distributes from or to. */
     distributionPoints: LngLat[] = [];
-    /** The whole area it delivers to (Polygon or MultiPolygon). */
     deliveryArea: Geometry | null = null;
     /** IANA zone its times are shown in; the data stores them in UTC. */
     timeZone: string = DEFAULT_TIME_ZONE;
 
-    /** One schedule per place, merging every session pattern there; pass to the hours components. */
     get schedules(): Schedule[] {
         const byPlace = new Map<Place, Vevent[]>();
         for (const { place, vevents } of this.templateSaleSessions)

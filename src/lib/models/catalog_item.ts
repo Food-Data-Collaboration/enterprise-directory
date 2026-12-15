@@ -2,11 +2,9 @@ import type { CatalogItemData } from "#lib/data/ld/mapping.ts";
 import type { Offer } from "./offer";
 import type { Product } from "./product";
 
-/** A product as an enterprise lists it for sale: stock, SKU and offers. */
 export class CatalogItem {
     id: string = "";
     sku: string = "";
-    /** Free-text extra availability, e.g. "Fridays only". */
     extraAvailabilityTime: string = "";
     extraDeliveryCondition: string = "";
     stock: number | null = null;

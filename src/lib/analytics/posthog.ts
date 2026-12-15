@@ -13,7 +13,6 @@ type Call = (client: PostHog) => void;
  */
 export class PosthogAnalytics implements Analytics {
 	#client: PostHog | null = null;
-	/** Calls made before the client loaded; null once loaded, or when disabled. */
 	#queue: Call[] | null = [];
 
 	constructor() {

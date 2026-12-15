@@ -1,6 +1,4 @@
 /**
- * `$app/paths` stand-in for the web-app web-component build.
- *
  * The custom element has no SvelteKit router behind it, so there is no base
  * path to prepend and nothing to look routes up in. `resolve` just fills the
  * parameters into the route id, leaving links relative to whichever page the
@@ -12,7 +10,6 @@ export const assets = '';
 
 type RouteParams = Record<string, string | string[] | undefined>;
 
-/** Matches `[id]`, `[[optional]]`, `[...rest]` and `[id=matcher]` segments. */
 const PARAMETER = /^\[+(\.\.\.)?([^\]=]+)(?:=[^\]]+)?\]+$/;
 
 export function resolve(route: string, params: RouteParams = {}): string {

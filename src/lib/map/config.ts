@@ -2,7 +2,6 @@ import type { Enterprise } from "#lib/models/enterprise.ts";
 
 export type LngLat = { lng: number; lat: number };
 
-/** South-west and north-east corners. */
 export type Bounds = [sw: LngLat, ne: LngLat];
 
 export interface MapConfig {
@@ -16,7 +15,6 @@ export interface MapConfig {
     clusterMaxZoom: number;
 }
 
-/** OpenFreeMap "bright" vector style; see https://openfreemap.org */
 export const MAP_STYLE_URL = "https://tiles.openfreemap.org/styles/bright";
 
 const DEFAULT_CLUSTER_RADIUS = 60;
@@ -65,11 +63,7 @@ export function mappableEnterprises(
     });
 }
 
-/**
- * The enterprises whose pin location is inside the bounds, edges included, in input order.
- * Enterprises without coordinates have no pin, so they're never inside. The map's maxBounds
- * keep it well away from the antimeridian, so bounds never wrap.
- */
+/** The map's maxBounds keep it well away from the antimeridian, so bounds never wrap. */
 export function enterprisesWithin(enterprises: Enterprise[], [sw, ne]: Bounds): Enterprise[] {
     return mappableEnterprises(enterprises)
         .filter(({ lnglat: { lng, lat } }) => lng >= sw.lng && lng <= ne.lng && lat >= sw.lat && lat <= ne.lat)
@@ -87,10 +81,7 @@ export function boundsCentre([sw, ne]: Bounds): LngLat {
     };
 }
 
-/**
- * Nearest to `centre` first; ties and enterprises without coordinates keep their input order,
- * the latter at the end. Equirectangular distance: exact enough to rank at directory scale.
- */
+/** Equirectangular distance: exact enough to rank at directory scale. */
 export function enterprisesByDistance(enterprises: Enterprise[], centre: LngLat): Enterprise[] {
     const cosLat = Math.cos((centre.lat * Math.PI) / 180);
     const distance = new Map(

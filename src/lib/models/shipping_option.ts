@@ -3,7 +3,6 @@ import { toDate } from "./uri";
 
 export type ShippingKind = "pickup" | "delivery" | "unknown";
 
-/** How customers get their order from a sale session: collected from, or delivered to, a place. */
 export class ShippingOption {
     id: string = "";
     kind: ShippingKind = "unknown";

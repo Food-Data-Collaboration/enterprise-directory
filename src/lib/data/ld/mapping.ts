@@ -1,6 +1,3 @@
-// Maps the sioldata LDP containers (compact JSON-LD) to a normalised graph of plain
-// records, by hand.
-//
 // The server's context (https://cdn.startinblox.com/owl/context.jsonld) doesn't define
 // the `dfc-b` prefix, so its keys arrive as literal "dfc-b:name" etc. and are read
 // as-is. Records mostly hold `{@id, @type}` stubs for the things they link to (inside
@@ -31,17 +28,13 @@ import {
 
 export type { Coordinates } from "./jsonld";
 
-/** How one @type (or any of several) maps to a record: data key → JSON-LD term, grouped by value kind. */
 interface Spec {
     type: string | readonly string[];
     text?: Record<string, string>;
     number?: Record<string, string>;
     boolean?: Record<string, string>;
-    /** GeoJSON coordinates (see jsonld.ts `coordinates`). */
     coordinates?: Record<string, string>;
-    /** Single link, kept as one @id. */
     link?: Record<string, string>;
-    /** Many links, kept as @ids. */
     links?: Record<string, string>;
 }
 
@@ -155,7 +148,6 @@ const services = {
     text: { name: "dfc-b:name" },
 } as const satisfies Spec;
 
-/** Join record between an organisation and a service. */
 const organizationServices = {
     type: "cqcm:OrganizationService",
     link: { serviceId: "cqcm:supplies" },
@@ -201,7 +193,6 @@ const templateSaleSessions = {
     links: { veventIds: "dfc-b:occursAt" },
 } as const satisfies Spec;
 
-/** The recurrence behind template sale sessions, e.g. every Saturday 9–3. */
 const vevents = {
     type: "cal:Vevent",
     // Its own dfc-b:occursAt is "" or a template session URL as a plain string; the link is unused.
@@ -257,7 +248,6 @@ export const GEOMETRY_TYPES = [
     "geojson:MultiPolygon",
 ] as const;
 
-/** Every geometry kind in one list, from /points/, /polygons/, /multipolygons/… */
 const geometries = {
     type: GEOMETRY_TYPES,
     text: { kind: "@type" },
@@ -287,7 +277,7 @@ const RECORDS = {
     geometries,
 } as const;
 
-/** Everything the mapper reads. Also hashed for the cache version (cache.ts). */
+/** Hashed for the cache version (cache.ts), so changing the mapping invalidates cached graphs. */
 export const MAPPING = { contains: CONTAINS, records: RECORDS } as const;
 
 type Group<S, G extends keyof Spec> = S extends { [K in G]: infer Fields } ? Fields : Record<never, never>;
@@ -302,7 +292,6 @@ export type RecordOf<S> = { $id: string } & Values<Group<S, "text">, string | nu
 
 type Records = typeof RECORDS;
 
-/** The whole graph as plain, JSON-safe records, linked by @id. */
 export type GraphData = { -readonly [K in keyof Records]: RecordOf<Records[K]>[] };
 
 export type OrganizationData = RecordOf<typeof organizations>;
@@ -346,10 +335,6 @@ function mapRecord<S extends Spec>(node: Node, spec: S): RecordOf<S> {
     return record as RecordOf<S>;
 }
 
-/**
- * Every node in the containers, plus any full record embedded in place of a stub.
- * When the same @id appears more than once, the copy with the most fields wins.
- */
 function collect(containers: unknown[]): Node[] {
     const nodes = new Map<string, Node>();
 
@@ -370,7 +355,6 @@ function collect(containers: unknown[]): Node[] {
     return [...nodes.values()];
 }
 
-/** Map any number of fetched containers (unparsed beyond JSON) into the graph. */
 export function mapGraph(containers: unknown[]): GraphData {
     const nodes = collect(containers);
 

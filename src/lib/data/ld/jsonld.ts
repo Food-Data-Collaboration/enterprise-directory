@@ -1,5 +1,3 @@
-// Small, hand-written readers for the compact JSON-LD the sioldata LDP server returns.
-
 export const CONTAINS = "ldp:contains";
 
 export type Node = Record<string, unknown> & { "@id": string };
@@ -8,7 +6,6 @@ export function isNode(value: unknown): value is Node {
     return typeof value === "object" && value !== null && typeof (value as Node)["@id"] === "string";
 }
 
-/** A JSON-LD value as a string: plain literals, `{@value}`, `{@id}`, or the first of an array. */
 export function literal(value: unknown): string | null {
     if (value === null || value === undefined) return null;
     if (Array.isArray(value)) return literal(value[0]);
@@ -32,7 +29,6 @@ export function boolean(value: unknown): boolean | null {
     return text === "true" ? true : text === "false" ? false : null;
 }
 
-/** Whether the node has the type, or any of the types. */
 export function hasType(node: Node, type: string | readonly string[]): boolean {
     const wanted = typeof type === "string" ? [type] : type;
     const types = node["@type"];
@@ -96,7 +92,6 @@ export function ref(value: unknown): string | null {
 /** Access metadata the server adds to some stubs; not data. */
 const METADATA = new Set(["permissions"]);
 
-/** Number of data properties, i.e. how much more than a bare `{@id, @type}` stub a node is. */
 export function fieldCount(node: Node): number {
     return Object.keys(node).filter((key) => !key.startsWith("@") && !METADATA.has(key)).length;
 }

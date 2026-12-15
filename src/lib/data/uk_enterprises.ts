@@ -265,7 +265,6 @@ function slugId(record: DemoRecord): string {
 const CATEGORIES = ["Bakery", "Pastries", "Bread"];
 const categoryId = (name: string) => `https://demo.enterprise-directory.invalid/organizationcategorys/${name.toLowerCase()}`;
 
-/** The demo records as a graph: one organisation and one address each, in every bakery category. */
 export function ukEnterpriseGraph(): GraphData {
     const graph = emptyGraph();
 
@@ -324,7 +323,6 @@ export function ukEnterpriseGraph(): GraphData {
     return graph;
 }
 
-/** Placeholder gallery images per organisation @id. */
 export const ukEnterpriseImages = new Map(
     records.map((record) => [
         slugId(record),

@@ -14,7 +14,6 @@ const london = enterprise("London", { lng: -0.12, lat: 51.5 });
 const nowhere = enterprise("Nowhere", null);
 const noAddress = Object.assign(new Enterprise(), { id: "none", name: "No address" });
 
-// Roughly the West Country
 const west: Bounds = [
     { lng: -3, lat: 51 },
     { lng: -2, lat: 52 },
@@ -62,7 +61,7 @@ describe("boundsCentre", () => {
 
 describe("enterprisesByDistance", () => {
     it("puts the nearest to the centre first", () => {
-        const centre = { lng: -2.6, lat: 51.45 }; // Bristol
+        const centre = { lng: -2.6, lat: 51.45 };
         expect(names(enterprisesByDistance([london, bath, bristol], centre))).toEqual(["Bristol", "Bath", "London"]);
     });
 

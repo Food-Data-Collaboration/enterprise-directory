@@ -5,11 +5,8 @@
  * History API (its host page owns the router).
  */
 export interface SidebarHistory {
-    /** Add an entry for the current URL. */
     push(): void;
-    /** Remove the entry `push` added. */
     back(): void;
-    /** Call `close` when the browser pops the entry. Returns an unsubscribe. */
     onPop(close: () => void): () => void;
 }
 

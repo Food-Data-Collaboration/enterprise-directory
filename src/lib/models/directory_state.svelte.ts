@@ -36,15 +36,10 @@ export class DirectoryState {
     products = $state<Product[]>([]);
     selectedEnterprise = $state<Enterprise | null>(null);
     #hovered = $state<Record<HoverSource, string | null>>({ pointer: null, focus: null });
-    /**
-     * Under the mouse or keyboard focus as a card or a map marker; both show it hovered. The
-     * mouse wins, and moving it away falls back to whatever still has focus.
-     */
     readonly hoveredEnterpriseId: string | null = $derived(
         this.#hovered.pointer ?? this.#hovered.focus,
     );
 
-    /** Start or end one source's hover; ending only clears it if it's still on that enterprise. */
     hover(source: HoverSource, enterpriseId: string, active: boolean): void {
         if (active) this.#hovered[source] = enterpriseId;
         else if (this.#hovered[source] === enterpriseId) this.#hovered[source] = null;
@@ -57,15 +52,12 @@ export class DirectoryState {
     get hasSidebar(): boolean {
         return this.sidebarState !== "none";
     }
-    /** Always open on desktop; still a toggleable overlay on mobile. */
     get sidebarFixed(): boolean {
         return this.sidebarState === "fixed";
     }
-    /** Filters win while open; otherwise the selected profile; otherwise the visible list. */
     readonly sidebarView: "filters" | "profile" | "enterprises" = $derived(
         this.showFilters ? "filters" : this.selectedEnterprise ? "profile" : "enterprises",
     );
-    /** Whether the sidebar takes up room beside the content on desktop. */
     get sidebarOpen(): boolean {
         return (
             this.hasSidebar &&
@@ -74,10 +66,8 @@ export class DirectoryState {
     }
 
     #history: SidebarHistory | null = null;
-    /** Whether the open filters or profile own a history entry that back should pop. */
     #entryPushed = false;
 
-    /** Let back close the filters or profile. Returns a cleanup. */
     useHistory(history: SidebarHistory): () => void {
         this.#history = history;
         const unsubscribe = history.onPop(() => this.#closeFromHistory());
@@ -104,7 +94,6 @@ export class DirectoryState {
         this.selectedEnterprise = null;
     }
 
-    /** Close the filters or profile, removing their history entry. */
     closeSidebar(): void {
         this.showFilters = false;
         this.selectedEnterprise = null;
@@ -113,7 +102,6 @@ export class DirectoryState {
         this.#history?.back();
     }
 
-    /** One entry per opening: switching between filters and a profile adds none. */
     #opened(): void {
         if (this.#entryPushed || !this.#history) return;
         this.#history.push();
@@ -134,7 +122,6 @@ export class DirectoryState {
     activeFilters: number = $derived(activeFilterCount(this.filters));
     activeTab = $state<Tabs>("Map");
     mapView: MapView | null = null;
-    /** The map's visible area, reported by map.svelte; null when there's no map. */
     mapBounds = $state.raw<Bounds | null>(null);
     mapFocus = $state.raw<GeoSearchResult | null>(null);
     displayMode = $state<DisplayMode>(DEFAULT_DISPLAY_MODE);
@@ -158,17 +145,12 @@ export class DirectoryState {
         mobile: viewFor(this.displayModeMobile, this.activeTab, PRODUCTS_ENABLED),
     });
     readonly current: ModeView = $derived(this.isMobile ? this.views.mobile : this.views.desktop);
-    /**
-     * Filtered enterprises inside the visible map area, clustered ones included. All filtered
-     * enterprises while the map is hidden or hasn't reported an area. Declared after `current`,
-     * which it reads.
-     */
+    /** Declared after `current`, which it reads. */
     visibleEnterprises: Enterprise[] = $derived(
         this.mapBounds && this.current.mapVisible
             ? enterprisesWithin(this.matchedEnterprises, this.mapBounds)
             : this.matchedEnterprises,
     );
-    /** Map-area results, or every filter match when none of them are in the map area. */
     readonly resultsScope: "map" | "matched" = $derived(
         this.visibleEnterprises.length === 0 &&
             this.activeFilters > 0 &&

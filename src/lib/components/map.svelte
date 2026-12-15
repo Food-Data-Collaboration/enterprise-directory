@@ -26,7 +26,6 @@
 
     const userState = getDirectoryState();
 
-    /** With no sidebar, a marker click only highlights its enterprise on the map. */
     let highlighted: Enterprise | null = $state.raw(null);
     const shown = $derived(
         userState.hasSidebar ? userState.selectedEnterprise : highlighted,

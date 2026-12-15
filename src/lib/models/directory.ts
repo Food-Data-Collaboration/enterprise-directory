@@ -20,7 +20,6 @@ import { TemplateSaleSession } from "./template_sale_session";
 import { idFromUri } from "./uri";
 import { Vevent } from "./vevent";
 
-/** The @ids of records whose link points back at `id`. */
 function backlinks<R extends { $id: string }>(
     records: readonly R[],
     id: string,

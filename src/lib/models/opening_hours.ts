@@ -1,7 +1,6 @@
 import type { Place } from "./place";
 import type { Recurrence, Vevent, Weekday } from "./vevent";
 
-/** Every pattern at one place, and the zone to show its times in. Formatted by the functions below. */
 export interface Schedule {
     place: Place;
     vevents: Vevent[];
@@ -10,10 +9,8 @@ export interface Schedule {
 
 export type DayName = "Monday" | "Tuesday" | "Wednesday" | "Thursday" | "Friday" | "Saturday" | "Sunday";
 
-/** A label and its times, e.g. ["Monday", "8:00AM-5:30PM"] or ["Every Friday", "9:00AM-1:00PM"]. */
 export type HoursRow = [label: string, time: string];
 
-/** A week from Monday, e.g. [["Monday", "8:00AM-5:30PM"], ["Tuesday", "Closed"], …]. */
 export type OpeningHours = [DayName, string][];
 
 /** Minutes from local midnight; `to` passes 1440 when a span runs past midnight. */
@@ -22,7 +19,6 @@ export interface Span {
     to: number;
 }
 
-/** Where enterprises are when the data doesn't say. */
 export const DEFAULT_TIME_ZONE = "Europe/London";
 export const CLOSED = "Closed";
 
@@ -83,14 +79,11 @@ interface Local {
     /** 0 = Sunday. */
     day: number;
     minutes: number;
-    /** e.g. "5 December 2026". */
     date: string;
     dayOfMonth: number;
-    /** e.g. "5 December". */
     dayAndMonth: string;
 }
 
-/** `date` as seen in `timeZone`. */
 function local(date: Date, timeZone: string): Local {
     const parts = Object.fromEntries(formatter(timeZone).formatToParts(date).map((part) => [part.type, part.value]));
     return {
@@ -102,7 +95,6 @@ function local(date: Date, timeZone: string): Local {
     };
 }
 
-/** One vevent in local time, if it's complete and not over. */
 export interface LocalVevent {
     recurrence: Recurrence | null;
     start: Local;
@@ -128,9 +120,8 @@ export function localVevent({ start, end, recurrence }: Vevent, timeZone: string
 }
 
 /**
- * The spans each weekday is open, in local time. Times are converted with the offset at each
- * vevent's start, which recovers the wall-clock time the enterprise entered whatever the season.
- * Only current weekly or daily patterns count as opening hours.
+ * Times are converted with the offset at each vevent's start, which recovers the wall-clock
+ * time the enterprise entered whatever the season.
  */
 export function weeklySpans(vevents: readonly Vevent[], timeZone: string, now: Date = new Date()): Map<Weekday, Span[]> {
     const spans = new Map<Weekday, Span[]>();
@@ -153,7 +144,6 @@ export function weeklySpans(vevents: readonly Vevent[], timeZone: string, now: D
     return spans;
 }
 
-/** Overlapping or touching spans as one, in order. */
 export function mergeSpans(spans: readonly Span[]): Span[] {
     const merged: Span[] = [];
     for (const span of [...spans].sort((a, b) => a.from - b.from || a.to - b.to)) {
@@ -164,14 +154,12 @@ export function mergeSpans(spans: readonly Span[]): Span[] {
     return merged;
 }
 
-/** e.g. 510 → "8:30AM", 720 → "12:00PM", 0 → "12:00AM". */
 export function formatTime(minutes: number): string {
     const time = ((minutes % DAY) + DAY) % DAY;
     const hour = Math.floor(time / 60);
     return `${hour % 12 || 12}:${String(time % 60).padStart(2, "0")}${hour < 12 ? "AM" : "PM"}`;
 }
 
-/** e.g. "8:00AM-12:00PM, 1:00PM-5:00PM". */
 function formatSpans(spans: readonly Span[]): string {
     return mergeSpans(spans)
         .map((span) => `${formatTime(span.from)}-${formatTime(span.to)}`)
@@ -206,7 +194,6 @@ export function recurrenceHours({ vevents, timeZone }: Schedule, now: Date = new
     return [...rows].map(([pattern, spans]) => [pattern, formatSpans(spans)]);
 }
 
-/** "a", "a and b", "a, b and c". */
 function list(items: readonly string[]): string {
     return items.length > 1 ? `${items.slice(0, -1).join(", ")} and ${items.at(-1)}` : (items[0] ?? "");
 }
@@ -215,7 +202,6 @@ function ordinal(position: number): string {
     return ORDINALS.get(position) ?? `${position}${suffix(position)}`;
 }
 
-/** e.g. 1 → "1st", 22 → "22nd", -1 → "last day". */
 function dayOfMonth(day: number): string {
     return day === -1 ? "last day" : day < 0 ? `${ordinal(day)} day` : `${day}${suffix(day)}`;
 }
@@ -226,7 +212,6 @@ function suffix(number: number): string {
     return ["th", "st", "nd", "rd"][n % 10] ?? "th";
 }
 
-/** e.g. "Monday, Wednesday and Friday", "weekday" for Monday to Friday, "day" for all seven. */
 function dayList(days: readonly Weekday[]): string {
     const unique = MONDAY_FIRST.filter((day) => days.includes(day));
     if (unique.length === 7) return "day";
@@ -234,7 +219,6 @@ function dayList(days: readonly Weekday[]): string {
     return list(unique.map((day) => NAMES.get(day)!));
 }
 
-/** The pattern in words, e.g. "Every second Saturday of the month"; null for rules we can't put simply. */
 export function describe({ recurrence, start, toLocal }: LocalVevent, timeZone: string, now: Date = new Date()): string | null {
     if (!recurrence) return `${NAMES.get(FROM_SUNDAY[start.day])} ${start.date}`;
 
@@ -256,7 +240,6 @@ export function describe({ recurrence, start, toLocal }: LocalVevent, timeZone: 
     } else if (frequency === "MONTHLY") {
         const ordinals = recurrence.positions.filter((position) => position.ordinal !== null);
         if (ordinals.length > 0) {
-            // e.g. 1SA,3SA → "first and third Saturday"; 1SA,3SU → "first Saturday and third Sunday".
             const byDay = new Map<Weekday, number[]>();
             for (const { day, ordinal: position } of ordinals)
                 byDay.set(toLocal(day), [...(byDay.get(toLocal(day)) ?? []), position!]);

@@ -22,7 +22,6 @@
     const either = (pick: (view: typeof desktop) => boolean) =>
         mounted ? pick(userState.current) : pick(desktop) || pick(mobile);
 
-    // With a sidebar, enterprise card links open the profile there instead of navigating.
     function openInSidebar(event: MouseEvent) {
         if (!userState.hasSidebar) return;
         const profile = profileFromClick(event);
@@ -44,15 +43,12 @@
             userState.selectedEnterprise !== null,
     );
 
-    // Switching profiles while one is open: the old one fades out where it's scrolled to, then
-    // the new one fades in from the top.
     const PROFILE_FADE_OUT_MS = 150;
     const PROFILE_FADE_IN_MS = 200;
     function scrollProfileToTop() {
         if (profileLayer) profileLayer.scrollTop = 0;
     }
 
-    /** The enterprise's result card, if it's on screen in the sidebar list: the morph's origin. */
     function cardFor(enterprise: Enterprise): Element | null {
         if (!sidebarScroll) return null;
         const card = sidebarScroll
@@ -76,7 +72,7 @@
     });
 </script>
 
-<!-- Delegates clicks on the profile links inside; keyboard activation of a link fires click too. -->
+<!-- Keyboard activation of a link fires click too, so the delegated click handler is enough. -->
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
 <div
     class="directory-layout"
@@ -156,8 +152,6 @@
 </div>
 
 <style lang="scss">
-    // Sidebar | content. The sidebar runs edge to edge (top, bottom, left); the header and
-    // map/directory share the column beside it.
     .directory-layout {
         // Fixed-position children (the map) inset themselves by this on desktop.
         --ed-sidebar-offset: 0px;
@@ -179,7 +173,6 @@
         }
 
         @include from($breakpoint-medium) {
-            // Desktop: collapse the sidebar by shrinking its column to 0.
             grid-template-columns: 0 minmax(0, 1fr);
             transition: grid-template-columns 200ms ease-in-out;
 
@@ -331,7 +324,6 @@
             content-visibility: hidden;
         }
 
-        // Mobile: a fixed overlay, slid off-screen.
         @include until($breakpoint-medium) {
             &.hide-mobile {
                 transform: translateX(-100vw);
@@ -342,8 +334,6 @@
             }
         }
 
-        // Desktop: its column shrinks to 0 (see .directory-layout); slide it out alongside.
-        // Its own width never changes.
         @include from($breakpoint-medium) {
             &.hide-desktop {
                 transform: translateX(-100%);

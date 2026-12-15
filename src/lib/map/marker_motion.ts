@@ -1,6 +1,5 @@
 import type { LngLat } from "./config";
 
-/** A marker on the map: where it is and which enterprises (ids) it stands for. */
 export interface Placement {
     key: string;
     lnglat: LngLat;
@@ -25,7 +24,6 @@ export type Exit = { kind: "merge"; to: LngLat } | { kind: "out" } | { kind: "no
 
 const same = (a: LngLat, b: LngLat) => a.lng === b.lng && a.lat === b.lat;
 
-/** The distinct placements holding any of the members. */
 function holders(members: string[], byMember: Map<string, Placement>): Placement[] {
     return [...new Set(members.flatMap((member) => byMember.get(member) ?? []))];
 }
@@ -89,7 +87,6 @@ export function popIn(element: HTMLElement, delay = 0): Animation {
     );
 }
 
-/** From `dx, dy` pixels away to where it belongs. */
 export function slideIn(element: HTMLElement, dx: number, dy: number): void {
     element.animate(
         [{ transform: `translate(${dx}px, ${dy}px) scale(0.8)` }, { transform: "none" }],
@@ -97,7 +94,6 @@ export function slideIn(element: HTMLElement, dx: number, dy: number): void {
     );
 }
 
-/** Towards `dx, dy` pixels away, fading; resolves when done. */
 export function pullOut(element: HTMLElement, dx: number, dy: number): Promise<unknown> {
     return element.animate(
         [

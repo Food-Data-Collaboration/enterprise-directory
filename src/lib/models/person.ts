@@ -9,9 +9,7 @@ export class Person {
     phone: string = "";
     logoUrl: string = "";
     promoImage: string = "";
-    /** Places this person is the main contact for. */
     placeIds: string[] = [];
-    /** Enterprises this person is a member of (ids; see Directory.enterprise). */
     organizationIds: string[] = [];
 
     static fromData(data: PersonData): Person {

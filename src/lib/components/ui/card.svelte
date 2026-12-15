@@ -23,9 +23,7 @@
         link?: ResolvedPathname;
         profile?: ProfileRef;
         landscape?: boolean;
-        /** Shown hovered, e.g. while its map marker is. */
         hovered?: boolean;
-        /** A mouse moved onto or off the card, or keyboard focus (focus-visible) entered or left it. */
         onhoverchange?: (source: HoverSource, active: boolean) => void;
         analyticsCallback: () => void;
         children: Snippet;

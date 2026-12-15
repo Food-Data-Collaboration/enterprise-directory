@@ -2,7 +2,6 @@ import type { SaleSessionData } from "#lib/data/ld/mapping.ts";
 import type { ShippingOption } from "./shipping_option";
 import { toDate } from "./uri";
 
-/** A dated window when an enterprise sells, e.g. a Saturday market. */
 export class SaleSession {
     id: string = "";
     start: Date | null = null;

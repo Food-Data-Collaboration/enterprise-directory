@@ -219,7 +219,6 @@
                     event.preventDefault();
                     toggle(filtered[activeIndex]);
                 } else if (search && query.trim()) {
-                    // Pick the top result, or search now if there are none yet.
                     event.preventDefault();
                     if (results.length && status === "idle") toggle(results[0]);
                     else void runSearch();

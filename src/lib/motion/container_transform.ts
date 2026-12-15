@@ -5,7 +5,6 @@ import { prefersReducedMotion } from "#lib/map/marker_motion.ts";
 type Box = Pick<DOMRect, "top" | "right" | "bottom" | "left">;
 export type Insets = { top: number; right: number; bottom: number; left: number };
 
-/** Clip insets that crop `to` down to `from`, clamped so the clip never grows past `to`. */
 export function morphInsets(from: Box, to: Box): Insets {
     return {
         top: Math.max(0, from.top - to.top),
@@ -15,15 +14,9 @@ export function morphInsets(from: Box, to: Box): Insets {
     };
 }
 
-/** Maps t in [start, end] onto [0, 1], clamped. */
 const ramp = (t: number, start: number, end: number) =>
     Math.min(1, Math.max(0, (t - start) / (end - start)));
 
-/**
- * Container transform: the node grows out of `origin`'s bounds (and shrinks back into them on
- * outro), while its content fades in through `--ct-content-opacity`. Falls back to a fade when
- * there is no origin on screen or the user prefers reduced motion.
- */
 export function containerTransform(
     node: HTMLElement,
     {

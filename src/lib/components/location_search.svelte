@@ -1,7 +1,3 @@
-<!--
-    Header location search: geocodes the query and focuses the map on the picked place.
-    The pick shows as a chip; removing it clears the map focus.
--->
 <script lang="ts">
     import { Search } from "@lucide/svelte";
     import * as env from "$app/env/public";

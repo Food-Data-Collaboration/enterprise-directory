@@ -5,7 +5,6 @@ export class SocialMedia {
     id: string = "";
     /** Machine name as served, e.g. "whatsapp_phone". */
     name: string = "";
-    /** Readable name, e.g. "Whatsapp phone". */
     label: string = "";
     url: string = "";
 
