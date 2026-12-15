@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { Address } from "$lib/models/address";
-import { Enterprise } from "$lib/models/enterprise";
-import { Geometry } from "$lib/models/geometry";
-import type { Coordinates } from "$lib/data/ld/mapping";
+import { Address } from "#lib/models/address.ts";
+import { Enterprise } from "#lib/models/enterprise.ts";
+import { Geometry } from "#lib/models/geometry.ts";
+import type { Coordinates } from "#lib/data/ld/mapping.ts";
 import { overlayBounds, overlayFeatures, overlayForEnterprise, overlayOutlines, type MapOverlay } from "./overlay";
 
 const square = Geometry.of("Polygon", [

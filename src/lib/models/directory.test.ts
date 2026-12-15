@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { emptyGraph, mapGraph } from "$lib/data/ld/mapping";
-import { sioldata } from "$lib/data/ld/__fixtures__/sioldata";
-import { ukEnterpriseGraph } from "$lib/data/uk_enterprises";
+import { emptyGraph, mapGraph } from "#lib/data/ld/mapping.ts";
+import { sioldata } from "#lib/data/ld/__fixtures__/sioldata.ts";
+import { ukEnterpriseGraph } from "#lib/data/uk_enterprises.ts";
 import { Directory } from "./directory";
 import { Geometry } from "./geometry";
 import { openDays, recurrenceHours, weekHours } from "./opening_hours";

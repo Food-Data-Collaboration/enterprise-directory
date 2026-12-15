@@ -1,6 +1,6 @@
 import { cubicInOut } from "svelte/easing";
 import type { TransitionConfig } from "svelte/transition";
-import { prefersReducedMotion } from "$lib/map/marker_motion";
+import { prefersReducedMotion } from "#lib/map/marker_motion.ts";
 
 type Box = Pick<DOMRect, "top" | "right" | "bottom" | "left">;
 export type Insets = { top: number; right: number; bottom: number; left: number };

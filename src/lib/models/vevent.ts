@@ -1,4 +1,4 @@
-import type { VeventData } from "$lib/data/ld/mapping";
+import type { VeventData } from "#lib/data/ld/mapping.ts";
 import { toDate } from "./uri";
 
 export type Weekday = "MO" | "TU" | "WE" | "TH" | "FR" | "SA" | "SU";

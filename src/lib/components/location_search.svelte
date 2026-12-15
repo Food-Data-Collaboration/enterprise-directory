@@ -5,10 +5,10 @@
 <script lang="ts">
     import { Search } from "@lucide/svelte";
     import * as env from "$app/env/public";
-    import { analytics } from "$lib/analytics";
-    import { parseMapConfig } from "$lib/map/config";
-    import { searchLocations, type GeoSearchResult } from "$lib/map/geosearch";
-    import { getDirectoryState } from "$lib/models/directory_state.svelte";
+    import { analytics } from "#lib/analytics/index.ts";
+    import { parseMapConfig } from "#lib/map/config.ts";
+    import { searchLocations, type GeoSearchResult } from "#lib/map/geosearch.ts";
+    import { getDirectoryState } from "#lib/models/directory_state.svelte.ts";
     import Dropdown, { type DropdownOption } from "./ui/dropdown.svelte";
 
     let { outlined = false }: { outlined?: boolean } = $props();

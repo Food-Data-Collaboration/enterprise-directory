@@ -2,8 +2,8 @@
     import { onMount } from "svelte";
     import { pushState } from "$app/navigation";
     import { page } from "$app/state";
-    import DirectoryLayout from "$lib/components/directory_layout.svelte";
-    import { getDirectoryState } from "$lib/models/directory_state.svelte";
+    import DirectoryLayout from "#lib/components/directory_layout.svelte";
+    import { getDirectoryState } from "#lib/models/directory_state.svelte.ts";
 
     const userState = getDirectoryState();
 

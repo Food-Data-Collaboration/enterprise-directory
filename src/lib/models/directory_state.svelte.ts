@@ -1,14 +1,14 @@
 import { createContext } from "svelte";
 import { MediaQuery } from "svelte/reactivity";
-import { BREAKPOINT_MOBILE } from "$lib/styles/breakpoints";
-import { FilterState } from "$lib/models/filter_state.svelte";
-import type { Enterprise } from '$lib/models/enterprise';
+import { BREAKPOINT_MOBILE } from "#lib/styles/breakpoints.ts";
+import { FilterState } from "#lib/models/filter_state.svelte.ts";
+import type { Enterprise } from '#lib/models/enterprise.ts';
 import type { Tabs } from "./tabs";
-import { analytics } from "$lib/analytics";
+import { analytics } from "#lib/analytics/index.ts";
 import type { Product } from "./product";
-import type { MapView } from "$lib/map/enterprise_map";
-import type { GeoSearchResult } from "$lib/map/geosearch";
-import { boundsCentre, enterprisesByDistance, enterprisesWithin, type Bounds } from "$lib/map/config";
+import type { MapView } from "#lib/map/enterprise_map.ts";
+import type { GeoSearchResult } from "#lib/map/geosearch.ts";
+import { boundsCentre, enterprisesByDistance, enterprisesWithin, type Bounds } from "#lib/map/config.ts";
 import { DISPLAY_MODE, DISPLAY_MODE_MOBILE, ENABLE_PRODUCTS, SIDEBAR_STATE } from "$app/env/public";
 import { parseSidebarState, type SidebarState } from "./sidebar_state";
 import {

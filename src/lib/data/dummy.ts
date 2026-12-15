@@ -1,5 +1,5 @@
-import { Directory } from "$lib/models/directory";
-import type { Enterprise } from "$lib/models/enterprise";
+import { Directory } from "#lib/models/directory.ts";
+import type { Enterprise } from "#lib/models/enterprise.ts";
 import { ukEnterpriseGraph, ukEnterpriseImages } from "./uk_enterprises";
 import type { EnterpriseSource } from ".";
 

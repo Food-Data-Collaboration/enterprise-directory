@@ -1,6 +1,6 @@
 import { DATA_HOST, ENABLE_PRODUCTS } from "$app/env/public";
-import { Directory } from "$lib/models/directory";
-import type { Enterprise } from "$lib/models/enterprise";
+import { Directory } from "#lib/models/directory.ts";
+import type { Enterprise } from "#lib/models/enterprise.ts";
 import { fetchGraph } from "./ld/fetch";
 import { createGraphCache } from "./cache";
 import type { EnterpriseSource, Fetch } from ".";

@@ -1,8 +1,8 @@
 <script lang="ts">
-    import ProfileEnterprise from "$lib/components/profile_enterprise.svelte";
-    import { getDirectoryState } from "$lib/models/directory_state.svelte";
+    import ProfileEnterprise from "#lib/components/profile_enterprise.svelte";
+    import { getDirectoryState } from "#lib/models/directory_state.svelte.ts";
     import { page } from "$app/state";
-    import ProfilePlaceholder from "$lib/components/profile_placeholder.svelte";
+    import ProfilePlaceholder from "#lib/components/profile_placeholder.svelte";
 
     const userState = getDirectoryState();
     const enterprise = $derived(

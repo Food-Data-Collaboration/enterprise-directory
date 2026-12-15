@@ -2,11 +2,11 @@
     import { ArrowLeft, Globe, Mail, Phone, Store } from "@lucide/svelte";
     import { resolve } from "$app/paths";
     import Tag from "./ui/tag.svelte";
-    import type { Enterprise } from "$lib/models/enterprise";
+    import type { Enterprise } from "#lib/models/enterprise.ts";
     import { CLIENT_NAME } from "$app/env/public";
-    import Location from "$lib/components/ui/text_location.svelte";
+    import Location from "#lib/components/ui/text_location.svelte";
     import Panel from "./ui/panel.svelte";
-    import { getDirectoryState } from "$lib/models/directory_state.svelte";
+    import { getDirectoryState } from "#lib/models/directory_state.svelte.ts";
     import HoursWeek from "./ui/hours_week.svelte";
 
     const userState = getDirectoryState();
@@ -29,7 +29,7 @@
             All {CLIENT_NAME} producers
         </button>
     {:else}
-        <a class="go-back" href={resolve(`/`)} aria-label="Back to directory">
+        <a class="go-back" href={resolve("/(directory)")} aria-label="Back to directory">
             <ArrowLeft size="28" />
             <span>All {CLIENT_NAME} producers</span>
         </a>

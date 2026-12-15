@@ -1,5 +1,5 @@
 import Supercluster from "supercluster";
-import type { Enterprise } from "$lib/models/enterprise";
+import type { Enterprise } from "#lib/models/enterprise.ts";
 import { mappableEnterprises, type LngLat } from "./config";
 
 export type MapItem =

@@ -1,7 +1,7 @@
 <script lang="ts">
     import type { Snippet } from "svelte";
     import { ArrowRight } from "@lucide/svelte";
-    import { prefersReducedMotion } from "$lib/map/marker_motion";
+    import { prefersReducedMotion } from "#lib/map/marker_motion.ts";
 
     let {
         title,

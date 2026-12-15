@@ -1,4 +1,4 @@
-import type { ProductData } from "$lib/data/ld/mapping";
+import type { ProductData } from "#lib/data/ld/mapping.ts";
 import { idFromUri, labelFromUri } from "./uri";
 
 export class Product {

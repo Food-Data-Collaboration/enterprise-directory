@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { getDirectoryState } from "$lib/models/directory_state.svelte";
+    import { getDirectoryState } from "#lib/models/directory_state.svelte.ts";
 
     let { defaultText, suffix }: { defaultText?: string; suffix?: string } =
         $props();

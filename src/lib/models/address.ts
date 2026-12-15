@@ -1,4 +1,4 @@
-import type { AddressData } from "$lib/data/ld/mapping";
+import type { AddressData } from "#lib/data/ld/mapping.ts";
 
 export class Address {
     id: string = "";

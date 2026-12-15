@@ -1,4 +1,4 @@
-import type { ServiceData } from "$lib/data/ld/mapping";
+import type { ServiceData } from "#lib/data/ld/mapping.ts";
 
 /** Something an enterprise offers beyond products, e.g. "Farm tours" or "Venue hire". */
 export class Service {

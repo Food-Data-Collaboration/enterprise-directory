@@ -1,7 +1,7 @@
 import type { Feature, FeatureCollection, Geometry as GeoJSONGeometry } from "geojson";
-import type { Enterprise } from "$lib/models/enterprise";
-import { Geometry } from "$lib/models/geometry";
-import type { Coordinates } from "$lib/data/ld/mapping";
+import type { Enterprise } from "#lib/models/enterprise.ts";
+import { Geometry } from "#lib/models/geometry.ts";
+import type { Coordinates } from "#lib/data/ld/mapping.ts";
 import type { Bounds, LngLat } from "./config";
 
 /** Extra shapes drawn over the map: areas (polygons) and point markers. */

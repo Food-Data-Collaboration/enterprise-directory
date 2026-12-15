@@ -1,4 +1,4 @@
-import type { SocialMediaData } from "$lib/data/ld/mapping";
+import type { SocialMediaData } from "#lib/data/ld/mapping.ts";
 import { labelFromUri } from "./uri";
 
 export class SocialMedia {

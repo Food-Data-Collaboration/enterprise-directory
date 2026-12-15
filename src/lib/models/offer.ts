@@ -1,4 +1,4 @@
-import type { OfferData } from "$lib/data/ld/mapping";
+import type { OfferData } from "#lib/data/ld/mapping.ts";
 
 export class Offer {
     id: string = "";

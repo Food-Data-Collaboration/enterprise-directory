@@ -1,4 +1,4 @@
-import type { CatalogItemData } from "$lib/data/ld/mapping";
+import type { CatalogItemData } from "#lib/data/ld/mapping.ts";
 import type { Offer } from "./offer";
 import type { Product } from "./product";
 

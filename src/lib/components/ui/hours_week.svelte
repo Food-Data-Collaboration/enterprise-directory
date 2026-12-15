@@ -1,6 +1,6 @@
 <!-- All seven days from Monday, with "Closed" spelled out: explicit, for shop hours. -->
 <script lang="ts">
-    import { CLOSED, weekHours, type Schedule } from "$lib/models/opening_hours";
+    import { CLOSED, weekHours, type Schedule } from "#lib/models/opening_hours.ts";
 
     let { schedule }: { schedule: Schedule } = $props();
 

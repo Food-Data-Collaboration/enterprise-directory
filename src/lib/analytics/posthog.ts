@@ -2,7 +2,7 @@ import { browser, dev } from '$app/env';
 import { POSTHOG_HOST, POSTHOG_PROJECT_TOKEN } from '$app/env/public';
 import type { PostHog } from 'posthog-js';
 import type { Analytics } from '.';
-import { whenIdle } from '$lib/idle';
+import { whenIdle } from '#lib/idle.ts';
 
 type Call = (client: PostHog) => void;
 

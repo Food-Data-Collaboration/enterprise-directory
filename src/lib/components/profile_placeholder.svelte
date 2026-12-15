@@ -7,7 +7,7 @@
 
 <article aria-busy={!notFound}>
     <a
-        href={resolve(`/`)}
+        href={resolve("/(directory)")}
         style="grid-area: back;"
         aria-label="Back to directory"
     >
@@ -18,7 +18,7 @@
         <div class="message" style="grid-area: title;">
             <h2>Profile not found</h2>
             <p>This profile could not be found. It may have been removed.</p>
-            <a href={resolve(`/`)}>Back to the directory</a>
+            <a href={resolve("/(directory)")}>Back to the directory</a>
         </div>
     {:else}
         <div class="block title" style="grid-area: title;"></div>

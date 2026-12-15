@@ -7,7 +7,7 @@
 // nested LDP containers, single stubs or plain arrays); the full records live in the
 // flat containers. Every node from every container is pooled, split by @type, and
 // mapped to a flat record whose links are kept as @id strings. Joining those ids into
-// objects is the models' job (see $lib/models/directory.ts).
+// objects is the models' job (see #lib/models/directory.ts).
 //
 // Containers that are empty on the server (prices, customer_categories,
 // suppliedproductgroups) aren't mapped yet; links to them are kept as ids. The geometry

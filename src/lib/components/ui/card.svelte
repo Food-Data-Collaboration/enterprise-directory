@@ -1,11 +1,11 @@
 <script lang="ts">
     import { type Snippet } from "svelte";
     import type { ResolvedPathname } from "$app/types";
-    import type { HoverSource } from "$lib/models/hover";
+    import type { HoverSource } from "#lib/models/hover.ts";
     import {
         profileAttributes,
         type ProfileRef,
-    } from "$lib/models/profile_link";
+    } from "#lib/models/profile_link.ts";
 
     let {
         title,

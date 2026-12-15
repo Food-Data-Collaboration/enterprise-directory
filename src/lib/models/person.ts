@@ -1,4 +1,4 @@
-import type { PersonData } from "$lib/data/ld/mapping";
+import type { PersonData } from "#lib/data/ld/mapping.ts";
 
 export class Person {
     id: string = "";

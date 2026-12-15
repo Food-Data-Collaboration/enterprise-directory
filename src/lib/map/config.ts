@@ -1,4 +1,4 @@
-import type { Enterprise } from "$lib/models/enterprise";
+import type { Enterprise } from "#lib/models/enterprise.ts";
 
 export type LngLat = { lng: number; lat: number };
 

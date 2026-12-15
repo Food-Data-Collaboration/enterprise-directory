@@ -2,8 +2,8 @@
     import { ArrowLeft, MapPin } from "@lucide/svelte";
     import { resolve } from "$app/paths";
     import Carousel from "./ui/carousel.svelte";
-    import type { Product } from "$lib/models/product";
-    import { getDirectoryState } from "$lib/models/directory_state.svelte";
+    import type { Product } from "#lib/models/product.ts";
+    import { getDirectoryState } from "#lib/models/directory_state.svelte.ts";
 
     let { product, onback }: { product: Product; onback?: () => void } =
         $props();
@@ -24,7 +24,7 @@
                 <ArrowLeft size="28" />
             </button>
         {:else}
-            <a href={resolve(`/`)} aria-label="Back to directory">
+            <a href={resolve("/(directory)")} aria-label="Back to directory">
                 <ArrowLeft size="28" />
             </a>
         {/if}

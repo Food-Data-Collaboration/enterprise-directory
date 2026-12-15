@@ -1,5 +1,5 @@
-import reset from '$lib/styles/reset.scss?inline';
-import framework from '$lib/styles/framework.scss?inline';
+import reset from '#lib/styles/reset.scss?inline';
+import framework from '#lib/styles/framework.scss?inline';
 import maplibre from 'maplibre-gl/dist/maplibre-gl.css?inline';
 import fontUrl from 'virtual:enterprise-directory/font-url';
 

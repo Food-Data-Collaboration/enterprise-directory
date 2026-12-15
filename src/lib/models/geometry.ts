@@ -1,4 +1,4 @@
-import type { Coordinates, GeometryData } from "$lib/data/ld/mapping";
+import type { Coordinates, GeometryData } from "#lib/data/ld/mapping.ts";
 
 export type GeometryKind = "Point" | "MultiPoint" | "LineString" | "MultiLineString" | "Polygon" | "MultiPolygon";
 

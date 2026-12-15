@@ -2,7 +2,7 @@
     import { flip } from "svelte/animate";
     import { scale } from "svelte/transition";
     import { cubicOut } from "svelte/easing";
-    import { getDirectoryState } from "$lib/models/directory_state.svelte";
+    import { getDirectoryState } from "#lib/models/directory_state.svelte.ts";
     import CardEnterprise from "./ui/card_enterprise.svelte";
 
     const userState = getDirectoryState();

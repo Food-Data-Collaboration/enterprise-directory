@@ -1,4 +1,4 @@
-import type { CoordinationData } from "$lib/data/ld/mapping";
+import type { CoordinationData } from "#lib/data/ld/mapping.ts";
 import type { SaleSession } from "./sale_session";
 
 /** A hub that coordinates sales for several enterprises, taking a margin. */

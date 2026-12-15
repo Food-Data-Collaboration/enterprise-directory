@@ -1,5 +1,5 @@
 <script lang="ts">
-    import type { CriticalityLevel } from "$lib/models/criticality_level";
+    import type { CriticalityLevel } from "#lib/models/criticality_level.ts";
     import { TriangleAlert } from "@lucide/svelte";
     import { fade } from "svelte/transition";
 

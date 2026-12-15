@@ -1,4 +1,4 @@
-import type { TemplateSaleSessionData } from "$lib/data/ld/mapping";
+import type { TemplateSaleSessionData } from "#lib/data/ld/mapping.ts";
 import type { Schedule } from "./opening_hours";
 import type { Place } from "./place";
 import type { Vevent } from "./vevent";

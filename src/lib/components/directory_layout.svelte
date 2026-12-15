@@ -7,11 +7,11 @@
     import Header from "./header.svelte";
     import EnterpriseResults from "./enterprise_results.svelte";
     import ProfileEnterpriseSidebar from "./profile_enterprise_sidebar.svelte";
-    import { profileFromClick } from "$lib/models/profile_link";
-    import type { Responsive } from "$lib/models/display_mode";
-    import type { Enterprise } from "$lib/models/enterprise";
-    import { containerTransform } from "$lib/motion/container_transform";
-    import { getDirectoryState } from "$lib/models/directory_state.svelte";
+    import { profileFromClick } from "#lib/models/profile_link.ts";
+    import type { Responsive } from "#lib/models/display_mode.ts";
+    import type { Enterprise } from "#lib/models/enterprise.ts";
+    import { containerTransform } from "#lib/motion/container_transform.ts";
+    import { getDirectoryState } from "#lib/models/directory_state.svelte.ts";
 
     const userState = getDirectoryState();
     const { desktop, mobile } = $derived(userState.views);

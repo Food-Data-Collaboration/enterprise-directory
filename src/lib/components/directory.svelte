@@ -1,10 +1,10 @@
 <script lang="ts">
-    import { getDirectoryState } from "$lib/models/directory_state.svelte";
+    import { getDirectoryState } from "#lib/models/directory_state.svelte.ts";
     import CardEnterprise from "./ui/card_enterprise.svelte";
     import CardProduct from "./ui/card_product.svelte";
 
     import { resolve } from "$app/paths";
-    import type { Responsive } from "$lib/models/display_mode";
+    import type { Responsive } from "#lib/models/display_mode.ts";
 
     let { hidden }: { hidden: Responsive<boolean> } = $props();
 

@@ -2,8 +2,8 @@
     import { X } from "@lucide/svelte";
     import Dropdown, { type DropdownOption } from "./ui/dropdown.svelte";
     import FilterPanel from "./ui/filter_panel.svelte";
-    import { analytics } from "$lib/analytics";
-    import { getDirectoryState } from "$lib/models/directory_state.svelte";
+    import { analytics } from "#lib/analytics/index.ts";
+    import { getDirectoryState } from "#lib/models/directory_state.svelte.ts";
 
     const userState = getDirectoryState();
     const categoryOptions: DropdownOption[] = $derived(

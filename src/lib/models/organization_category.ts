@@ -1,4 +1,4 @@
-import type { OrganizationCategoryData } from "$lib/data/ld/mapping";
+import type { OrganizationCategoryData } from "#lib/data/ld/mapping.ts";
 
 /** What an enterprise produces or sells, e.g. "Fruits" or "Eggs". */
 export class OrganizationCategory {

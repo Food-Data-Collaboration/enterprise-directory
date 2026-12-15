@@ -1,7 +1,7 @@
 <script lang="ts">
-    import Card from "$lib/components/ui/card.svelte";
-    import type { Product } from "$lib/models/product";
-    import { analytics } from "$lib/analytics";
+    import Card from "#lib/components/ui/card.svelte";
+    import type { Product } from "#lib/models/product.ts";
+    import { analytics } from "#lib/analytics/index.ts";
     import type { ResolvedPathname } from "$app/types";
 
     let {

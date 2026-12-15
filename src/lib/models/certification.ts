@@ -1,4 +1,4 @@
-import type { CertificationData } from "$lib/data/ld/mapping";
+import type { CertificationData } from "#lib/data/ld/mapping.ts";
 
 /** An enterprise's certification, e.g. organic: the certifying body's code and the enterprise's licence number. */
 export class Certification {

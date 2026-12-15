@@ -22,15 +22,15 @@
     import {
         DirectoryState,
         setDirectoryState,
-    } from "$lib/models/directory_state.svelte";
+    } from "#lib/models/directory_state.svelte.ts";
     import { onMount } from "svelte";
-    import DirectoryLayout from "$lib/components/directory_layout.svelte";
-    import Profile from "$lib/components/profile_enterprise.svelte";
-    import ProfileProduct from "$lib/components/profile_product.svelte";
-    import { profileFromClick } from "$lib/models/profile_link";
-    import { browserSidebarHistory } from "$lib/models/sidebar_history";
+    import DirectoryLayout from "#lib/components/directory_layout.svelte";
+    import Profile from "#lib/components/profile_enterprise.svelte";
+    import ProfileProduct from "#lib/components/profile_product.svelte";
+    import { profileFromClick } from "#lib/models/profile_link.ts";
+    import { browserSidebarHistory } from "#lib/models/sidebar_history.ts";
     import { installFont, shadowStyles } from "./styles.web-component";
-    import { enterpriseSource } from "$lib/data";
+    import { enterpriseSource } from "#lib/data/index.ts";
 
     let {
         displayMode,

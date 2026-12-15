@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Coordinates } from "$lib/data/ld/mapping";
+import type { Coordinates } from "#lib/data/ld/mapping.ts";
 import { Geometry } from "./geometry";
 
 const ring = (lng: number, lat: number): Coordinates => [

@@ -3,8 +3,8 @@
     import Tag from "./ui/tag.svelte";
     import Panel from "./ui/panel.svelte";
     import HoursWeek from "./ui/hours_week.svelte";
-    import Location from "$lib/components/ui/text_location.svelte";
-    import type { Enterprise } from "$lib/models/enterprise";
+    import Location from "#lib/components/ui/text_location.svelte";
+    import type { Enterprise } from "#lib/models/enterprise.ts";
 
     let { enterprise, onback }: { enterprise: Enterprise; onback: () => void } =
         $props();

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { mapGraph } from "$lib/data/ld/mapping";
-import { sioldata } from "$lib/data/ld/__fixtures__/sioldata";
+import { mapGraph } from "#lib/data/ld/mapping.ts";
+import { sioldata } from "#lib/data/ld/__fixtures__/sioldata.ts";
 import { Directory } from "./directory";
 import { Enterprise } from "./enterprise";
 import { activeFilterCount, filterEnterprises, matchesFilters, type FilterSelection } from "./enterprise_filter";

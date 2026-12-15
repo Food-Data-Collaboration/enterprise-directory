@@ -1,6 +1,6 @@
 import { USE_DUMMY_DATA } from "$app/env/public";
-import type { Enterprise } from "$lib/models/enterprise";
-import type { Directory } from "$lib/models/directory";
+import type { Enterprise } from "#lib/models/enterprise.ts";
+import type { Directory } from "#lib/models/directory.ts";
 import { LdpEnterpriseSource } from "./http";
 import { DummyEnterpriseSource } from "./dummy";
 

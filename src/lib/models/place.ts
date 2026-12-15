@@ -1,4 +1,4 @@
-import type { PlaceData } from "$lib/data/ld/mapping";
+import type { PlaceData } from "#lib/data/ld/mapping.ts";
 import type { Address } from "./address";
 import type { Geometry, LngLat } from "./geometry";
 import type { Person } from "./person";

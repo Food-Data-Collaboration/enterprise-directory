@@ -1,4 +1,4 @@
-import type { GraphData, OrganizationData } from "$lib/data/ld/mapping";
+import type { GraphData, OrganizationData } from "#lib/data/ld/mapping.ts";
 import { Address } from "./address";
 import { CatalogItem } from "./catalog_item";
 import { Certification } from "./certification";

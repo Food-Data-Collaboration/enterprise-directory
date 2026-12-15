@@ -2,19 +2,19 @@
     import { mount, onMount, unmount, type Component } from "svelte";
     import MapMarker from "./ui/map_marker.svelte";
     import MapDistributionPoint from "./ui/map_distribution_point.svelte";
-    import { getDirectoryState } from "$lib/models/directory_state.svelte";
+    import { getDirectoryState } from "#lib/models/directory_state.svelte.ts";
     import { List, MapPin } from "@lucide/svelte";
     import * as env from "$app/env/public";
-    import { parseMapConfig } from "$lib/map/config";
+    import { parseMapConfig } from "#lib/map/config.ts";
     import type {
         EnterpriseMap,
         MarkerRenderer,
         RenderedElement,
-    } from "$lib/map/enterprise_map";
-    import { whenIdle } from "$lib/idle";
-    import type { Responsive } from "$lib/models/display_mode";
-    import type { Enterprise } from "$lib/models/enterprise";
-    import { overlayForEnterprise } from "$lib/map/overlay";
+    } from "#lib/map/enterprise_map.ts";
+    import { whenIdle } from "#lib/idle.ts";
+    import type { Responsive } from "#lib/models/display_mode.ts";
+    import type { Enterprise } from "#lib/models/enterprise.ts";
+    import { overlayForEnterprise } from "#lib/map/overlay.ts";
 
     let {
         hidden,
@@ -60,7 +60,7 @@
 
     let mapModule: Promise<typeof EnterpriseMap> | null = null;
     const loadMap = () =>
-        (mapModule ??= import("$lib/map/enterprise_map").then(
+        (mapModule ??= import("#lib/map/enterprise_map.ts").then(
             (module) => module.EnterpriseMap,
         ));
 

@@ -12,8 +12,8 @@ import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 // Loads with this module. The web component aliases it to an empty module and puts
 // MapLibre's CSS in its shadow root instead (styles.web-component.ts).
 import "maplibre-gl/dist/maplibre-gl.css";
-import type { Enterprise } from "$lib/models/enterprise";
-import type { HoverSource } from "$lib/models/hover";
+import type { Enterprise } from "#lib/models/enterprise.ts";
+import type { HoverSource } from "#lib/models/hover.ts";
 import type { Bounds, LngLat, MapConfig } from "./config";
 import { EnterpriseClusters, type MapItem } from "./clusters";
 import {

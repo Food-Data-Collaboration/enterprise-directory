@@ -1,12 +1,12 @@
 <script lang="ts">
-	import favicon from "$lib/assets/favicon.svg";
+	import favicon from "#lib/assets/favicon.svg";
 	import "@fontsource-variable/inter";
-	import "$lib/styles/reset.scss";
-	import "$lib/styles/framework.scss";
+	import "#lib/styles/reset.scss";
+	import "#lib/styles/framework.scss";
 	import {
 		DirectoryState,
 		setDirectoryState,
-	} from "$lib/models/directory_state.svelte.js";
+	} from "#lib/models/directory_state.svelte.ts";
 
 	let { data, children } = $props();
 

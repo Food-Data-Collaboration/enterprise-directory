@@ -1,4 +1,4 @@
-import type { ShippingOptionData } from "$lib/data/ld/mapping";
+import type { ShippingOptionData } from "#lib/data/ld/mapping.ts";
 import { toDate } from "./uri";
 
 export type ShippingKind = "pickup" | "delivery" | "unknown";

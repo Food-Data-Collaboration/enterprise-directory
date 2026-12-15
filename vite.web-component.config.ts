@@ -3,7 +3,7 @@ import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { readFileSync } from 'fs';
 import { resolve } from 'path';
 import { publicEnv } from './src/env.config';
-import svelteConfig from './svelte.config.js';
+import { preprocess, compilerOptions } from './svelte.shared.js';
 
 const shims = resolve('./src/web-component');
 
@@ -126,11 +126,15 @@ export default defineConfig(({ mode }) => {
 	}
 
 	return {
+		// Emitted assets (the maplibre worker, the font) must resolve next to the bundle,
+		// via `new URL(…, import.meta.url)`. Vite 8.1 did that by default for library
+		// builds; 8.4 emits root-absolute `/file.js` instead, which 404s on any host.
+		base: './',
 		plugins: [
 			svelte({
-				preprocess: svelteConfig.preprocess,
+				preprocess,
 				compilerOptions: {
-					...svelteConfig.compilerOptions,
+					...compilerOptions,
 					customElement: ({ filename }) =>
 						filename.endsWith('enterprise-directory.svelte')
 				}
@@ -152,15 +156,17 @@ export default defineConfig(({ mode }) => {
 		css: {
 			preprocessorOptions: {
 				scss: {
+					// Sass reads `#lib/...` as a URL fragment (this file), so no alias here.
+					loadPaths: [resolve('src/lib')],
 					additionalData: `
-						@use '$lib/styles/variables' as * with ($web-component: true);
+						@use 'styles/variables' as * with ($web-component: true);
 					`
 				}
 			}
 		},
 		resolve: {
 			alias: {
-				'$lib': resolve('./src/lib'),
+				'#lib': resolve('./src/lib'),
 				'$app/paths': resolve(shims, 'paths.web-component.ts'),
 				'maplibre-gl/dist/maplibre-gl.css': resolve(shims, 'empty.web-component.ts')
 			}

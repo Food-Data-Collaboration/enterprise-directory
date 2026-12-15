@@ -1,4 +1,4 @@
-import { emptyGraph, type GraphData } from "$lib/data/ld/mapping";
+import { emptyGraph, type GraphData } from "#lib/data/ld/mapping.ts";
 
 const BASE = "https://demo.enterprise-directory.invalid/organizations";
 

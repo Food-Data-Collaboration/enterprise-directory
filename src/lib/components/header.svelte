@@ -1,9 +1,9 @@
 <script lang="ts">
     import { Funnel, MapPin } from "@lucide/svelte";
-    import { getDirectoryState } from "$lib/models/directory_state.svelte";
+    import { getDirectoryState } from "#lib/models/directory_state.svelte.ts";
     import ButtonTabs from "./ui/button_tabs.svelte";
     import Notification from "./ui/notification.svelte";
-    import { analytics } from "$lib/analytics";
+    import { analytics } from "#lib/analytics/index.ts";
     import { onMount } from "svelte";
     import { fade } from "svelte/transition";
     import TextEnterpriseCount from "./ui/text_enterprise_count.svelte";

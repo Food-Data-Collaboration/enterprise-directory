@@ -1,8 +1,8 @@
 <script lang="ts">
-    import { getDirectoryState } from "$lib/models/directory_state.svelte";
+    import { getDirectoryState } from "#lib/models/directory_state.svelte.ts";
     import { Grip, MapPin } from "@lucide/svelte";
-    import { analytics } from "$lib/analytics";
-    import type { Tabs } from "$lib/models/tabs";
+    import { analytics } from "#lib/analytics/index.ts";
+    import type { Tabs } from "#lib/models/tabs.ts";
 
     interface TabOption {
         id: string;

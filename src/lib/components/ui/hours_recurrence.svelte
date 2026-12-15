@@ -1,6 +1,6 @@
 <!-- Each pattern in words with its times, e.g. "Every second Saturday of the month": for sporadic things like markets. -->
 <script lang="ts">
-    import { recurrenceHours, type Schedule } from "$lib/models/opening_hours";
+    import { recurrenceHours, type Schedule } from "#lib/models/opening_hours.ts";
 
     let { schedule }: { schedule: Schedule } = $props();
 

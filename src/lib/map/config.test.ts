@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { Address } from "$lib/models/address";
-import { Enterprise } from "$lib/models/enterprise";
+import { Address } from "#lib/models/address.ts";
+import { Enterprise } from "#lib/models/enterprise.ts";
 import { boundsCentre, enterprisesByDistance, enterprisesWithin, type Bounds } from "./config";
 
 function enterprise(name: string, lnglat: { lng: number; lat: number } | null): Enterprise {

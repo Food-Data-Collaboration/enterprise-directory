@@ -1,4 +1,4 @@
-import type { SaleSessionData } from "$lib/data/ld/mapping";
+import type { SaleSessionData } from "#lib/data/ld/mapping.ts";
 import type { ShippingOption } from "./shipping_option";
 import { toDate } from "./uri";
 

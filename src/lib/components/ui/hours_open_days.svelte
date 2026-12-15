@@ -1,6 +1,6 @@
 <!-- Only the days with hours: concise, for things like pick-up times. -->
 <script lang="ts">
-    import { openDays, type Schedule } from "$lib/models/opening_hours";
+    import { openDays, type Schedule } from "#lib/models/opening_hours.ts";
 
     let { schedule }: { schedule: Schedule } = $props();
 

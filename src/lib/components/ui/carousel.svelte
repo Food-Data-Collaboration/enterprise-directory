@@ -1,7 +1,7 @@
 <script lang="ts">
     import { ChevronLeft, ChevronRight } from "@lucide/svelte";
     import { fade } from "svelte/transition";
-    import { analytics } from "$lib/analytics";
+    import { analytics } from "#lib/analytics/index.ts";
 
     let { images }: { images: string[] } = $props();
 

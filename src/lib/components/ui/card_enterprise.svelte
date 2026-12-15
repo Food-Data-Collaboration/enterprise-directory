@@ -1,12 +1,12 @@
 <script lang="ts">
-    import type { Enterprise } from "$lib/models/enterprise";
+    import type { Enterprise } from "#lib/models/enterprise.ts";
     import { resolve } from "$app/paths";
-    import Card from "$lib/components/ui/card.svelte";
-    import Tag from "$lib/components/ui/tag.svelte";
-    import { analytics } from "$lib/analytics";
-    import Location from "$lib/components/ui/text_location.svelte";
-    import { getDirectoryState } from "$lib/models/directory_state.svelte";
-    import type { HoverSource } from "$lib/models/hover";
+    import Card from "#lib/components/ui/card.svelte";
+    import Tag from "#lib/components/ui/tag.svelte";
+    import { analytics } from "#lib/analytics/index.ts";
+    import Location from "#lib/components/ui/text_location.svelte";
+    import { getDirectoryState } from "#lib/models/directory_state.svelte.ts";
+    import type { HoverSource } from "#lib/models/hover.ts";
 
     let { enterprise }: { enterprise: Enterprise } = $props();
 
