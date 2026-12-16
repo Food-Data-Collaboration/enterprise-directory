@@ -1,4 +1,4 @@
-FROM nginx:alpine
+FROM public.ecr.aws/docker/library/nginx:alpine
 
 COPY docker/nginx.conf /etc/nginx/conf.d/default.conf
 
