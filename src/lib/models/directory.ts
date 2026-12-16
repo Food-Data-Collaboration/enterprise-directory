@@ -5,7 +5,7 @@ import { Certification } from "./certification";
 import { Coordination } from "./coordination";
 import { Enterprise } from "./enterprise";
 import { Feature, FeatureCollection } from "./feature";
-import { Geometry } from "./geometry";
+import { Geometry, type LngLat } from "./geometry";
 import { idKey, Lookup } from "./lookup";
 import { Offer } from "./offer";
 import { OrganizationCategory } from "./organization_category";
@@ -19,6 +19,8 @@ import { SocialMedia } from "./social_media";
 import { TemplateSaleSession } from "./template_sale_session";
 import { idFromUri } from "./uri";
 import { Vevent } from "./vevent";
+
+const pointKey = ({ lng, lat }: LngLat) => `${lng},${lat}`;
 
 function backlinks<R extends { $id: string }>(
     records: readonly R[],
@@ -145,6 +147,13 @@ export class Directory {
                 ...backlinks(graph.templateSaleSessions, organization.$id, (template) => template.organizationId),
             ]);
 
+        const placesByPoint = new Map<string, Place>();
+        for (const place of places.values()) {
+            const point = place.geometry?.lnglat;
+            if (point && !placesByPoint.has(pointKey(point))) placesByPoint.set(pointKey(point), place);
+        }
+        const placeAt = (lnglat: LngLat) => placesByPoint.get(pointKey(lnglat)) ?? null;
+
         const enterprises = Lookup.of(graph.organizations, (data) => {
             const templatesOf = templatesFor(data);
             return Enterprise.fromData(data, {
@@ -155,6 +164,7 @@ export class Directory {
                 services: serviceOf.pick(data.organizationServiceIds).filter((service) => service !== null),
                 places: [...new Set(templatesOf.flatMap((template) => template.place ?? []))],
                 templateSaleSessions: templatesOf,
+                placeAt,
                 shippingOptions: shippingOptions.pick(data.shippingOptionIds),
                 coordinations: coordinations.pick(data.coordinationIds),
                 categories: categories.pick([

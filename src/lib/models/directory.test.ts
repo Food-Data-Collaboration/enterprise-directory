@@ -149,9 +149,17 @@ describe("Directory.fromData", () => {
         expect(farmGate.geometry?.lnglat).toEqual({ lng: -2.3618954, lat: 51.3759993 });
         expect(farmGate.lnglat).toEqual({ lng: -2.3, lat: 51.4 }); // address first
         expect(all.place("https://data.test/physicalplaces/9/")).toMatchObject({ isVirtual: true, geometry: null });
-        expect(enterprise.distributionPoints).toEqual([{ lng: -2.3618954, lat: 51.3759993 }]);
+        expect(enterprise.distributionPoints).toEqual([{ lnglat: { lng: -2.3618954, lat: 51.3759993 }, place: farmGate }]);
         expect(enterprise.deliveryArea).toBeNull();
         expect(all.features[0].geometry?.kind).toBe("Point");
+    });
+
+    it("leaves a distribution point without a place when none is there", () => {
+        const data = sioldata();
+        data.organizations["ldp:contains"][0].distribution_points = [[0, 50]];
+
+        const [enterprise] = Directory.fromData(mapGraph(Object.values(data))).enterprises;
+        expect(enterprise.distributionPoints).toEqual([{ lnglat: { lng: 0, lat: 50 }, place: null }]);
     });
 
     it("finds shipping options through their place when the session doesn't list them", () => {

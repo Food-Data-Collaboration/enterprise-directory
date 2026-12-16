@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { Address } from "#lib/models/address.ts";
 import { Enterprise } from "#lib/models/enterprise.ts";
 import { Geometry } from "#lib/models/geometry.ts";
+import { Place } from "#lib/models/place.ts";
 import type { Coordinates } from "#lib/data/ld/mapping.ts";
 import { overlayBounds, overlayFeatures, overlayForEnterprise, overlayOutlines, type MapOverlay } from "./overlay";
 
@@ -27,10 +28,11 @@ const twoSquares = Geometry.of("MultiPolygon", [
 ]);
 const bath = { lng: -2.36, lat: 51.38 };
 const bristol = { lng: -2.6, lat: 51.45 };
+const depot = { lnglat: bristol, title: "Days Road Local Depot" };
 
 describe("overlayFeatures", () => {
     it("makes one feature per area, leaving points to markers", () => {
-        const features = overlayFeatures({ areas: [square, twoSquares], points: [bristol] }).features;
+        const features = overlayFeatures({ areas: [square, twoSquares], points: [depot] }).features;
         expect(features.map((feature) => feature.geometry.type)).toEqual(["Polygon", "MultiPolygon"]);
         expect(features[0].geometry).toEqual({ type: "Polygon", coordinates: square.coordinates });
     });
@@ -45,7 +47,7 @@ describe("overlayOutlines", () => {
             [-2.38, 51.32],
         ];
         const withHole = Geometry.of("Polygon", [...(square.coordinates as Coordinates[]), hole]);
-        const features = overlayOutlines({ areas: [withHole, twoSquares], points: [bristol] }).features;
+        const features = overlayOutlines({ areas: [withHole, twoSquares], points: [depot] }).features;
         expect(features.map((feature) => feature.geometry.type)).toEqual(Array(4).fill("LineString"));
         expect(features[0].geometry).toEqual({ type: "LineString", coordinates: square.coordinates[0] });
         expect(features[1].geometry).toEqual({ type: "LineString", coordinates: hole });
@@ -55,7 +57,7 @@ describe("overlayOutlines", () => {
 
 describe("overlayBounds", () => {
     it("covers areas, points and the anchor", () => {
-        const overlay: MapOverlay = { areas: [twoSquares], points: [bristol], anchor: { lng: 0, lat: 50 } };
+        const overlay: MapOverlay = { areas: [twoSquares], points: [depot], anchor: { lng: 0, lat: 50 } };
         expect(overlayBounds(overlay)).toEqual([
             { lng: -2.6, lat: 50 },
             { lng: 0, lat: 52.1 },
@@ -71,12 +73,26 @@ describe("overlayBounds", () => {
 describe("overlayForEnterprise", () => {
     it("uses the delivery area, distribution points and pin", () => {
         const address = Object.assign(new Address(), { lnglat: bath });
+        const place = Object.assign(new Place(), { name: "Days Road Local Depot" });
         const enterprise = Object.assign(new Enterprise(), {
             addresses: [address],
             deliveryArea: square,
-            distributionPoints: [bristol],
+            distributionPoints: [{ lnglat: bristol, place }],
         });
-        expect(overlayForEnterprise(enterprise)).toEqual({ areas: [square], points: [bristol], anchor: bath });
+        expect(overlayForEnterprise(enterprise)).toEqual({ areas: [square], points: [depot], anchor: bath });
+    });
+
+    it("titles a distribution point generically when its place is unknown or unnamed", () => {
+        const enterprise = Object.assign(new Enterprise(), {
+            distributionPoints: [
+                { lnglat: bristol, place: null },
+                { lnglat: bath, place: new Place() },
+            ],
+        });
+        expect(overlayForEnterprise(enterprise).points.map((point) => point.title)).toEqual([
+            "Distribution point",
+            "Distribution point",
+        ]);
     });
 
     it("has no areas when there's no delivery area", () => {

@@ -5,7 +5,7 @@
 // trailing slash in one place and with one in another. From Dec 2026: categories,
 // certifications (linked only from the certification here), vevents (one @id without a
 // trailing slash), a GeoJSON feature whose embedded geometry stub carries `permissions`,
-// points as "lng, lat" strings, and distribution points as nested arrays. /polygons/ is
+// points with unprefixed `coordinates`, and distribution points as nested arrays. /polygons/ is
 // empty on the server, so its record is a guess at the GeoJSON-LD shape.
 
 const CONTEXT = "https://cdn.startinblox.com/owl/context.jsonld";
@@ -257,7 +257,7 @@ export function sioldata(): Record<string, Record<string, unknown> & { "ldp:cont
             },
         ]),
         points: container(`${H}/points/`, [
-            { "@id": `${H}/points/1/`, "@type": "geojson:Point", "geojson:coordinates": "-2.3618954, 51.3759993" },
+            { "@id": `${H}/points/1/`, "@type": "geojson:Point", coordinates: [-2.3618954, 51.3759993] },
         ]),
         polygons: container(`${H}/polygons/`, [
             {

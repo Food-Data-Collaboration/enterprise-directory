@@ -134,7 +134,7 @@ describe("mapGraph", () => {
         expect(data.features[0].geometryId).toBe("https://data.test/points/1/");
         expect(data.geometries.map((geometry) => geometry.kind)).toEqual(["geojson:Point", "geojson:Polygon"]);
         // The full /points/ record wins over the feature's stub, which only adds `permissions`.
-        expect(data.geometries[0].coordinates).toEqual([-2.3618954, 51.3759993]);
+        expect(data.geometries[0].plainCoordinates).toEqual([-2.3618954, 51.3759993]);
         expect(data.geometries[1].coordinates).toHaveLength(1);
     });
 

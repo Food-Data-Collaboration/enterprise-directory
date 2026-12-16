@@ -14,8 +14,9 @@ export class Geometry {
 
     static fromData(data: GeometryData): Geometry | null {
         const kind = (data.kind ?? "").split(":").pop() ?? "";
-        if (!KINDS.has(kind) || !data.coordinates) return null;
-        return Geometry.of(kind as GeometryKind, data.coordinates, data.$id);
+        const coordinates = data.coordinates ?? data.plainCoordinates;
+        if (!KINDS.has(kind) || !coordinates) return null;
+        return Geometry.of(kind as GeometryKind, coordinates, data.$id);
     }
 
     static of(kind: GeometryKind, coordinates: Coordinates, id: string = ""): Geometry {

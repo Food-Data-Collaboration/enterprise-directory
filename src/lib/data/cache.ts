@@ -61,12 +61,12 @@ export function createGraphCache(key: string) {
                 if (!raw) return null;
 
                 const entry: CacheEntry = JSON.parse(raw);
-                return entry.version === VERSION &&
+                const canRead = entry.version === VERSION &&
                     typeof entry.graph === "object" &&
                     entry.graph !== null &&
-                    Array.isArray(entry.graph.organizations)
-                    ? entry.graph
-                    : null;
+                    Array.isArray(entry.graph.organizations);
+
+                return canRead ? entry.graph : null;
             } catch {
                 return null;
             }

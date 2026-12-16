@@ -26,7 +26,14 @@ import {
     slideIn,
     type Placement,
 } from "./marker_motion";
-import { EMPTY_FEATURES, overlayBounds, overlayFeatures, overlayOutlines, type MapOverlay } from "./overlay";
+import {
+    EMPTY_FEATURES,
+    overlayBounds,
+    overlayFeatures,
+    overlayOutlines,
+    type MapOverlay,
+    type OverlayPoint,
+} from "./overlay";
 
 setWorkerUrl(workerUrl);
 
@@ -366,14 +373,14 @@ export class EnterpriseMap {
     }
 
     /** Overlay points are DOM markers so they can share the app's styles; there are only a few. */
-    #placeOverlayMarkers(points: LngLat[], staggerMs = 0): void {
+    #placeOverlayMarkers(points: OverlayPoint[], staggerMs = 0): void {
         for (const { marker, cleanup } of this.#overlayMarkers) {
             marker.remove();
             cleanup();
         }
-        this.#overlayMarkers = points.map((lnglat, index) => {
+        this.#overlayMarkers = points.map(({ lnglat, title }, index) => {
             const pin = this.#renderer.point(index * staggerMs);
-            pin.element.title = "Distribution point";
+            pin.element.title = title;
             const marker = new Marker({ element: pin.element, anchor: "bottom" })
                 .setLngLat(lnglat)
                 .addTo(this.#map);

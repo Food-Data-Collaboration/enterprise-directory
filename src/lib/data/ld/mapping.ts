@@ -251,7 +251,11 @@ export const GEOMETRY_TYPES = [
 const geometries = {
     type: GEOMETRY_TYPES,
     text: { kind: "@type" },
-    coordinates: { coordinates: "geojson:coordinates" },
+    coordinates: {
+        coordinates: "geojson:coordinates",
+        // /points/ serves it without a prefix (Dec 2026); /polygons/ still prefixes it
+        plainCoordinates: "coordinates",
+    },
 } as const satisfies Spec;
 
 const RECORDS = {

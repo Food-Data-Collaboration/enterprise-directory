@@ -6,9 +6,14 @@ import type { Bounds, LngLat } from "./config";
 
 export interface MapOverlay {
     areas: Geometry[];
-    points: LngLat[];
+    points: OverlayPoint[];
     /** Included when fitting the view, but not drawn (e.g. the enterprise's own pin). */
     anchor?: LngLat;
+}
+
+export interface OverlayPoint {
+    lnglat: LngLat;
+    title: string;
 }
 
 export const EMPTY_FEATURES: FeatureCollection = { type: "FeatureCollection", features: [] };
@@ -16,7 +21,10 @@ export const EMPTY_FEATURES: FeatureCollection = { type: "FeatureCollection", fe
 export function overlayForEnterprise(enterprise: Enterprise): MapOverlay {
     return {
         areas: enterprise.deliveryArea ? [enterprise.deliveryArea] : [],
-        points: enterprise.distributionPoints,
+        points: enterprise.distributionPoints.map(({ lnglat, place }) => ({
+            lnglat,
+            title: place?.name || "Distribution point",
+        })),
         anchor: enterprise.addresses[0]?.lnglat ?? undefined,
     };
 }
@@ -57,7 +65,10 @@ function positions(coordinates: Coordinates): LngLat[] {
 }
 
 export function overlayBounds(overlay: MapOverlay): Bounds | null {
-    const all = [...overlay.areas.flatMap((area) => positions(area.coordinates)), ...overlay.points];
+    const all = [
+        ...overlay.areas.flatMap((area) => positions(area.coordinates)),
+        ...overlay.points.map(({ lnglat }) => lnglat),
+    ];
     if (all.length === 0) return null;
     if (overlay.anchor) all.push(overlay.anchor);
 

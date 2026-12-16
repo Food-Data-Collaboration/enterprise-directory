@@ -28,6 +28,13 @@ export interface EnterpriseLinks {
     categories: OrganizationCategory[];
     certifications: Certification[];
     templateSaleSessions: TemplateSaleSession[];
+    /** The server sends distribution points as bare positions, so their places are found by location. */
+    placeAt: (lnglat: LngLat) => Place | null;
+}
+
+export interface DistributionPoint {
+    lnglat: LngLat;
+    place: Place | null;
 }
 
 export class Enterprise {
@@ -64,7 +71,7 @@ export class Enterprise {
     certificationIds: string[] = [];
     /** Customer categories aren't served yet; kept as ids. */
     customerCategoryIds: string[] = [];
-    distributionPoints: LngLat[] = [];
+    distributionPoints: DistributionPoint[] = [];
     deliveryArea: Geometry | null = null;
     /** IANA zone its times are shown in; the data stores them in UTC. */
     timeZone: string = DEFAULT_TIME_ZONE;
@@ -99,9 +106,10 @@ export class Enterprise {
         enterprise.affiliatedIds = data.affiliatedIds;
         enterprise.certificationIds = data.certificationIds;
         enterprise.customerCategoryIds = data.customerCategoryIds;
-        enterprise.distributionPoints = (data.distributionPoints ?? []).flatMap(
-            (position) => Geometry.toLngLat(position) ?? [],
-        );
+        enterprise.distributionPoints = (data.distributionPoints ?? []).flatMap((position) => {
+            const lnglat = Geometry.toLngLat(position);
+            return lnglat ? [{ lnglat, place: links.placeAt?.(lnglat) ?? null }] : [];
+        });
         enterprise.deliveryArea = Geometry.area(data.totalDeliveryArea);
         enterprise.images = images;
 
