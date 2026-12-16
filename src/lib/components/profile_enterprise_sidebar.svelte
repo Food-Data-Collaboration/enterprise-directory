@@ -5,6 +5,7 @@
     import HoursWeek from "./ui/hours_week.svelte";
     import Location from "#lib/components/ui/text_location.svelte";
     import type { Enterprise } from "#lib/models/enterprise.ts";
+    import Carousel from "./ui/carousel.svelte";
 
     let { enterprise, onback }: { enterprise: Enterprise; onback: () => void } =
         $props();
@@ -23,12 +24,8 @@
         <h2>{enterprise.name}</h2>
     </header>
     <div id="gallery">
-        {#if enterprise.promoImage}
-            <img
-                src={enterprise.promoImage}
-                loading="lazy"
-                alt="{enterprise.name} promo image"
-            />
+        {#if enterprise.images.length > 0}
+            <Carousel images={enterprise.images} />
         {:else}
             <div class="placeholder">Photos coming soon</div>
         {/if}

@@ -49,7 +49,6 @@ const organizations = {
         phone: "dfc-b:hasPhoneNumber",
         logo: "dfc-b:logo",
         logoUrl: "ofn:logo_url",
-        promoImage: "ofn:promo_image_url",
         contactName: "ofn:contact_name",
         vatNumber: "dfc-b:VATnumber",
     },
@@ -68,6 +67,7 @@ const organizations = {
         affiliatedIds: "dfc-b:affiliatedTo",
         certificationIds: "dfc-b:isCertifiedBy",
         customerCategoryIds: "dfc-b:defines",
+        photoIds: "vcard:hasPhoto",
         // Served without a prefix
         categoryIds: "org_categories",
     },
@@ -151,6 +151,12 @@ const services = {
 const organizationServices = {
     type: "cqcm:OrganizationService",
     link: { serviceId: "cqcm:supplies" },
+} as const satisfies Spec;
+
+const photos = {
+    type: "foaf:Image",
+    // Served without a prefix
+    text: { url: "url" },
 } as const satisfies Spec;
 
 const socialMedia = {
@@ -267,6 +273,7 @@ const RECORDS = {
     services,
     organizationServices,
     socialMedia,
+    photos,
     places,
     saleSessions,
     templateSaleSessions,
@@ -306,6 +313,7 @@ export type OfferData = RecordOf<typeof offers>;
 export type ServiceData = RecordOf<typeof services>;
 export type OrganizationServiceData = RecordOf<typeof organizationServices>;
 export type SocialMediaData = RecordOf<typeof socialMedia>;
+export type PhotoData = RecordOf<typeof photos>;
 export type PlaceData = RecordOf<typeof places>;
 export type SaleSessionData = RecordOf<typeof saleSessions>;
 export type TemplateSaleSessionData = RecordOf<typeof templateSaleSessions>;

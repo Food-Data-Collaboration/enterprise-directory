@@ -277,6 +277,14 @@ export function ukEnterpriseGraph(): GraphData {
     for (const record of records) {
         const id = slugId(record);
         const addressId = `${id}/addresses/1`;
+        const photoIds = [1, 2, 3].map((index) => `${id}/photos/${index}`);
+
+        graph.photos.push(
+            ...photoIds.map((photoId, index) => ({
+                $id: photoId,
+                url: `https://picsum.photos/seed/${record.slug}-${index + 1}/600/400`,
+            })),
+        );
 
         graph.addresses.push({
             $id: addressId,
@@ -299,7 +307,6 @@ export function ukEnterpriseGraph(): GraphData {
             phone: null,
             logo: `https://picsum.photos/seed/${record.slug}-logo/96/96`,
             logoUrl: null,
-            promoImage: null,
             contactName: null,
             vatNumber: null,
             vatStatus: null,
@@ -307,6 +314,7 @@ export function ukEnterpriseGraph(): GraphData {
             productIds: [],
             catalogItemIds: [],
             socialMediaIds: [],
+            photoIds,
             organizationServiceIds: [],
             shippingOptionIds: [],
             templateSaleSessionIds: [],
@@ -322,10 +330,3 @@ export function ukEnterpriseGraph(): GraphData {
 
     return graph;
 }
-
-export const ukEnterpriseImages = new Map(
-    records.map((record) => [
-        slugId(record),
-        [1, 2, 3].map((index) => `https://picsum.photos/seed/${record.slug}-${index}/600/400`),
-    ]),
-);

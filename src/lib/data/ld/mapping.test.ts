@@ -98,7 +98,9 @@ describe("mapGraph", () => {
             certificationIds: [],
             distributionPoints: [[-2.3618954, 51.3759993]],
             totalDeliveryArea: [],
+            photoIds: ["https://data.test/imageurls/1/"],
         });
+        expect(data.photos).toEqual([{ $id: "https://data.test/imageurls/1/", url: "https://img.test/photo.png" }]);
         expect(farmGate).toMatchObject({ isVirtual: false, featureId: "https://data.test/geofeature/1" });
         expect(online).toMatchObject({ isVirtual: true, featureId: null });
         expect(data.persons[0]).toMatchObject({ logoUrl: "https://img.test/carrot.png", promoImage: null, organizationIds: [] });

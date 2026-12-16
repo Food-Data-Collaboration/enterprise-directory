@@ -52,7 +52,7 @@
 
     const renderer: MarkerRenderer = {
         marker: (enterprise) =>
-            render("span", MapMarker, { image: enterprise.promoImage }),
+            render("span", MapMarker, { image: enterprise.images[0] }),
         cluster: (count) => render("span", MapMarker, { count }),
         point: (delay) => render("span", MapDistributionPoint, { delay }),
     };

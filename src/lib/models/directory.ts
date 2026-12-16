@@ -10,6 +10,7 @@ import { idKey, Lookup } from "./lookup";
 import { Offer } from "./offer";
 import { OrganizationCategory } from "./organization_category";
 import { Person } from "./person";
+import { Photo } from "./photo";
 import { Place } from "./place";
 import { Product } from "./product";
 import { SaleSession } from "./sale_session";
@@ -80,6 +81,7 @@ export class Directory {
         const persons = Lookup.of(graph.persons, (data) => Person.fromData(data));
         const offers = Lookup.of(graph.offers, (data) => Offer.fromData(data));
         const socialMedia = Lookup.of(graph.socialMedia, (data) => SocialMedia.fromData(data));
+        const photos = Lookup.of(graph.photos, (data) => Photo.fromData(data));
         const shippingOptions = Lookup.of(graph.shippingOptions, (data) => ShippingOption.fromData(data));
 
         const categories = Lookup.of(graph.organizationCategories, (data) => OrganizationCategory.fromData(data));
@@ -161,6 +163,7 @@ export class Directory {
                 products: products.pick(data.productIds),
                 catalogItems: catalogItems.pick(data.catalogItemIds),
                 socialMedia: socialMedia.pick(data.socialMediaIds),
+                photos: photos.pick(data.photoIds),
                 services: serviceOf.pick(data.organizationServiceIds).filter((service) => service !== null),
                 places: [...new Set(templatesOf.flatMap((template) => template.place ?? []))],
                 templateSaleSessions: templatesOf,

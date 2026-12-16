@@ -5,7 +5,8 @@
 // trailing slash in one place and with one in another. From Dec 2026: categories,
 // certifications (linked only from the certification here), vevents (one @id without a
 // trailing slash), a GeoJSON feature whose embedded geometry stub carries `permissions`,
-// points with unprefixed `coordinates`, and distribution points as nested arrays. /polygons/ is
+// points with unprefixed `coordinates`, distribution points as nested arrays, and photos
+// embedded whole under vcard:hasPhoto (foaf:Image with an unprefixed `url`). /polygons/ is
 // empty on the server, so its record is a guess at the GeoJSON-LD shape.
 
 const CONTEXT = "https://cdn.startinblox.com/owl/context.jsonld";
@@ -24,6 +25,8 @@ const nested = (path: string, members: unknown[]) => ({
     "@type": "ldp:Container",
     "ldp:contains": members,
 });
+
+const photo = { "@id": `${H}/imageurls/1/`, "@type": "foaf:Image", url: "https://img.test/photo.png" };
 
 export function sioldata(): Record<string, Record<string, unknown> & { "ldp:contains": Record<string, unknown>[] }> {
     return {
@@ -57,6 +60,7 @@ export function sioldata(): Record<string, Record<string, unknown> & { "ldp:cont
                 "dfc-b:affiliatedTo": nested("organizations/6/affiliated_to/", []),
                 "dfc-b:isCertifiedBy": nested("organizations/6/certifications/", []),
                 "dfc-b:defines": [],
+                "vcard:hasPhoto": [{ ...photo }],
                 org_categories: nested("organizations/6/org_categories/", [
                     stub("organizationcategorys/2/", "lwa:OrganizationCategory"),
                 ]),
@@ -107,6 +111,7 @@ export function sioldata(): Record<string, Record<string, unknown> & { "ldp:cont
                 "cqcm:supplies": stub("services/4/", "cqcm:Service"),
             },
         ]),
+        photos: container(`${H}/imageurls/`, [photo]),
         socialMedia: container(`${H}/social_medias/`, [
             {
                 "@id": `${H}/social_medias/5/`,

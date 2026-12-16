@@ -26,7 +26,7 @@
 
 <Card
     title={enterprise.name}
-    image={enterprise.promoImage}
+    image={enterprise.images[0]}
     link={resolve("/enterprises/[id]", { id: enterprise.profileId })}
     profile={{ kind: "enterprise", id: enterprise.profileId }}
     {hovered}

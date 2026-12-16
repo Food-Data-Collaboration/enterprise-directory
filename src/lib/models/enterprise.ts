@@ -6,6 +6,7 @@ import type { Coordination } from "./coordination";
 import { Geometry, type LngLat } from "./geometry";
 import { DEFAULT_TIME_ZONE, type Schedule } from "./opening_hours";
 import type { OrganizationCategory } from "./organization_category";
+import type { Photo } from "./photo";
 import type { Place } from "./place";
 import type { Product } from "./product";
 import type { SaleSession } from "./sale_session";
@@ -21,6 +22,7 @@ export interface EnterpriseLinks {
     products: Product[];
     catalogItems: CatalogItem[];
     socialMedia: SocialMedia[];
+    photos: Photo[];
     services: Service[];
     places: Place[];
     shippingOptions: ShippingOption[];
@@ -48,8 +50,7 @@ export class Enterprise {
     categories: string[] = [];
     organizationCategories: OrganizationCategory[] = [];
     logoUrl: string = "";
-    promoImage: string = "";
-    images: string[] = [];
+    photos: Photo[] = [];
     website: string = "";
     email: string = "";
     phone: string = "";
@@ -73,8 +74,11 @@ export class Enterprise {
     customerCategoryIds: string[] = [];
     distributionPoints: DistributionPoint[] = [];
     deliveryArea: Geometry | null = null;
-    /** IANA zone its times are shown in; the data stores them in UTC. */
     timeZone: string = DEFAULT_TIME_ZONE;
+
+    get images(): string[] {
+        return this.photos.map((photo) => photo.url).filter(Boolean);
+    }
 
     get schedules(): Schedule[] {
         const byPlace = new Map<Place, Vevent[]>();
@@ -84,7 +88,7 @@ export class Enterprise {
         return [...byPlace].map(([place, vevents]) => ({ place, vevents, timeZone: this.timeZone }));
     }
 
-    static fromData(data: OrganizationData, links: Partial<EnterpriseLinks> = {}, images: string[] = []): Enterprise {
+    static fromData(data: OrganizationData, links: Partial<EnterpriseLinks> = {}): Enterprise {
         const enterprise = new Enterprise();
 
         if (!data.name)
@@ -99,7 +103,6 @@ export class Enterprise {
         enterprise.email = data.email ?? "";
         enterprise.phone = data.phone ?? "";
         enterprise.logoUrl = data.logo ?? data.logoUrl ?? "";
-        enterprise.promoImage = data.promoImage ?? "";
         enterprise.contactName = data.contactName ?? "";
         enterprise.vatNumber = data.vatNumber ?? "";
         enterprise.vatStatus = data.vatStatus;
@@ -111,12 +114,12 @@ export class Enterprise {
             return lnglat ? [{ lnglat, place: links.placeAt?.(lnglat) ?? null }] : [];
         });
         enterprise.deliveryArea = Geometry.area(data.totalDeliveryArea);
-        enterprise.images = images;
 
         enterprise.addresses = links.addresses ?? [];
         enterprise.products = links.products ?? [];
         enterprise.catalogItems = links.catalogItems ?? [];
         enterprise.socialMedia = links.socialMedia ?? [];
+        enterprise.photos = links.photos ?? [];
         enterprise.services = links.services ?? [];
         enterprise.places = links.places ?? [];
         enterprise.templateSaleSessions = links.templateSaleSessions ?? [];

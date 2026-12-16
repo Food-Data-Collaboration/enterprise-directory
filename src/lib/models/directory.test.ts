@@ -47,6 +47,13 @@ describe("Directory.fromData", () => {
         expect(item.offers.map((offer) => offer.id)).toEqual(["https://data.test/offers/1/"]);
     });
 
+    it("fills images from the enterprise's photos", () => {
+        const [enterprise] = directory().enterprises;
+
+        expect(enterprise.photos.map((photo) => photo.id)).toEqual(["https://data.test/imageurls/1/"]);
+        expect(enterprise.images).toEqual(["https://img.test/photo.png"]);
+    });
+
     it("resolves services through the join record, despite trailing-slash mismatches", () => {
         expect(directory().enterprises[0].services.map((service) => service.name)).toEqual(["Venue hire"]);
     });
@@ -198,6 +205,7 @@ describe("Directory.fromData", () => {
         expect(dummy.enterprises.length).toBeGreaterThan(0);
         expect(dummy.enterprises.every((enterprise) => enterprise.addresses[0]?.lnglat)).toBe(true);
         expect(dummy.enterprises[0].categories).toEqual(["Bakery", "Pastries", "Bread"]);
+        expect(dummy.enterprises.every((enterprise) => enterprise.images.length === 3)).toBe(true);
     });
 });
 

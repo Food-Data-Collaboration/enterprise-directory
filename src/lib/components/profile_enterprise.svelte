@@ -8,6 +8,7 @@
     import Panel from "./ui/panel.svelte";
     import { getDirectoryState } from "#lib/models/directory_state.svelte.ts";
     import HoursWeek from "./ui/hours_week.svelte";
+    import Carousel from "./ui/carousel.svelte";
 
     const userState = getDirectoryState();
 
@@ -43,12 +44,8 @@
     <img src={enterprise.logoUrl} alt="logo" />
 
     <div id="gallery">
-        {#if enterprise.promoImage}
-            <img
-                src={enterprise.promoImage}
-                loading="lazy"
-                alt="{enterprise.name} promo image"
-            />
+        {#if enterprise.images.length > 0}
+            <Carousel images={enterprise.images} />
         {:else}
             <div
                 style="width:100%; height: 400px; background-color: lightgray;"

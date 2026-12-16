@@ -11,6 +11,7 @@ export const CONTAINERS = [
     "services",
     "organization_services",
     "social_medias",
+    "imageurls",
     "physicalplaces",
     "physicalplaceaddresss",
     "salesessions",
