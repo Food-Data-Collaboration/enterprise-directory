@@ -25,7 +25,7 @@
     </header>
     <div id="gallery">
         {#if enterprise.images.length > 0}
-            <Carousel images={enterprise.images} />
+            <Carousel images={enterprise.images} alt="{enterprise.name} photo" />
         {:else}
             <div class="placeholder">Photos coming soon</div>
         {/if}

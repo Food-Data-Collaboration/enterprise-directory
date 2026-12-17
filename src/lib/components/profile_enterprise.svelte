@@ -45,7 +45,7 @@
 
     <div id="gallery">
         {#if enterprise.images.length > 0}
-            <Carousel images={enterprise.images} />
+            <Carousel images={enterprise.images} alt="{enterprise.name} photo" />
         {:else}
             <div
                 style="width:100%; height: 400px; background-color: lightgray;"

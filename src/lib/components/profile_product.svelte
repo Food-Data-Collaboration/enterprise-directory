@@ -32,7 +32,7 @@
         <div></div>
     </header>
     <div id="gallery">
-        <Carousel images={[product.image]} />
+        <Carousel images={[product.image]} alt={product.name} />
     </div>
     <p class="location">
         <MapPin />

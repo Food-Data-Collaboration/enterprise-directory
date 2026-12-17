@@ -14,8 +14,10 @@
     </svg>
     {#if count !== undefined}
         <span class="badge cluster">{count}</span>
-    {:else}
+    {:else if image}
         <img class="badge" src={image} alt="Promotional media" />
+    {:else}
+        <span class="badge empty"></span>
     {/if}
 </span>
 
@@ -70,6 +72,10 @@
         height: 38px;
         background-position: center center;
         background-size: cover;
+
+        &.empty {
+            background-color: $white;
+        }
 
         &.cluster {
             display: flex;

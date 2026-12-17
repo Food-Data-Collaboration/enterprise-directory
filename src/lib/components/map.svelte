@@ -123,7 +123,7 @@
     });
 
     $effect(() => {
-        map?.setCooperativeGestures(userState.mode === "stacked");
+        map?.setCooperativeGestures(userState.embedded || userState.isMobile);
     });
 </script>
 

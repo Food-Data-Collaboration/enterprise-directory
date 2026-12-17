@@ -178,6 +178,11 @@ export class DirectoryState {
             : this.#containerWidth < BREAKPOINT_MOBILE;
     }
 
+    /** Only the web component observes a container, so this means a host page scrolls around us. */
+    get embedded(): boolean {
+        return this.#containerWidth !== null;
+    }
+
     observeContainer(element: Element): () => void {
         this.#containerWidth = element.getBoundingClientRect().width;
         const observer = new ResizeObserver(([entry]) => {
