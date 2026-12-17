@@ -117,6 +117,7 @@
             grid-area: head;
             background-color: $white;
             padding: 24px 0 12px 0;
+            z-index: 5;
         }
     }
 
@@ -146,6 +147,7 @@
 
     #gallery {
         grid-area: photo;
+        z-index: 1;
 
         img {
             width: 100%;

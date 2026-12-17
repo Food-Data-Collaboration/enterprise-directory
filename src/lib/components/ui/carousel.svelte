@@ -98,7 +98,6 @@
         margin: auto;
         overflow: hidden;
         border-radius: 8px;
-        box-shadow: $drop-shadow;
     }
 
     .carousel-inner {
