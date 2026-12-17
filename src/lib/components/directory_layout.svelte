@@ -60,9 +60,7 @@
         const rect = card.getBoundingClientRect();
         const view = sidebarScroll.getBoundingClientRect();
         const onScreen =
-            rect.bottom > view.top &&
-            rect.top < view.bottom &&
-            rect.height > 0;
+            rect.bottom > view.top && rect.top < view.bottom && rect.height > 0;
         return onScreen ? card : null;
     }
 
@@ -86,7 +84,6 @@
             class:hide-desktop={!userState.sidebarOpen}
         >
             <div class="sidebar-panel">
-                <!-- The list stays mounted under an open profile, keeping its scroll for Back. -->
                 <div
                     class="sidebar-scroll"
                     bind:this={sidebarScroll}
@@ -153,15 +150,11 @@
 
 <style lang="scss">
     .directory-layout {
-        // Fixed-position children (the map) inset themselves by this on desktop.
         --ed-sidebar-offset: 0px;
         position: relative;
         display: grid;
-        // Mobile: the sidebar is a fixed overlay and takes no cell.
         grid-template-columns: minmax(0, 1fr);
         flex-grow: 1;
-        // The hidden sidebar slides out of its 0-width column; never let it scroll the page.
-        //overflow-x: clip;
 
         @include web-app {
             min-height: 100dvh;
@@ -185,9 +178,7 @@
 
     main {
         position: relative;
-        // Keep the header's z-index scoped here, so the mobile filter overlay covers it.
         isolation: isolate;
-        // Always the last column, whether or not the sidebar exists or is in flow.
         grid-column: -2 / -1;
         display: flex;
         flex-direction: column;
@@ -203,38 +194,6 @@
             display: flex;
             position: absolute;
             inset: 0;
-            // display: grid;
-            // flex-grow: 1;
-            // min-width: 0;
-            // // Mobile: slide up under the header so the map sits behind it. Top only — a
-            // // negative bottom margin would let the section grow past the viewport.
-            // margin: calc(($gap * -2) - 48px) calc($gap * -1) 0;
-
-            // @include from($breakpoint-medium) {
-            //     margin: 0 calc(-1 * $gap);
-            // }
-
-            // hr {
-            //     display: block;
-            //     background-color: $light-grey;
-            //     width: 75px;
-            //     height: 5px;
-            //     margin: 0 auto;
-            //     border: none;
-
-            //     @include from($breakpoint-medium) {
-            //         display: none;
-            //     }
-            // }
-
-            // @include web-component {
-            //     min-height: 0;
-            //     grid-template-rows: minmax(0, 1fr);
-            // }
-
-            // > :global(*) {
-            //     grid-area: 1 / 1;
-            // }
 
             @include responsive-class(stacked) {
                 display: grid;
@@ -263,7 +222,6 @@
     }
 
     .sidebar-scroll {
-        // Contain the cards' z-index so the profile layer covers them.
         isolation: isolate;
         display: flex;
         flex-grow: 1;
@@ -276,7 +234,6 @@
         position: absolute;
         inset: 0;
         z-index: 1;
-        // One cell, so a profile fading out and the next fading in overlap rather than stack.
         display: grid;
         grid-template: auto / minmax(0, 1fr);
         align-content: start;

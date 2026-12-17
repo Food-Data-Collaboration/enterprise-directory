@@ -196,11 +196,6 @@
             &.invisible {
                 opacity: 0;
             }
-
-            // // Sit beside the sidebar rather than under it (set by directory_layout).
-            // @include from($breakpoint-medium) {
-            //     inset: 0 0 0 var(--ed-sidebar-offset, 0px);
-            // }
         }
 
         button {
@@ -233,7 +228,6 @@
             margin: 0;
         }
 
-        // Third-party control: underline so its link isn't distinguished by colour alone.
         :global(.maplibregl-ctrl-attrib a) {
             text-decoration: underline;
         }
@@ -247,7 +241,6 @@
         }
 
         @include responsive-class(stack) {
-            // The layout's grid row sets the height in stacked mode.
             min-height: 0;
 
             .loading {

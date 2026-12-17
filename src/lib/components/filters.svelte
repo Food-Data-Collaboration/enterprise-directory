@@ -130,7 +130,11 @@
         color: $white;
         border-radius: 0;
         box-shadow: $drop-shadow;
-        padding: $gap-large;
+        padding: $gap-small;
+
+        @include from($breakpoint-medium) {
+            padding: $gap-large;
+        }
 
         h2 {
             font-weight: 500;

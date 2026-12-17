@@ -25,7 +25,10 @@
     </header>
     <div id="gallery">
         {#if enterprise.images.length > 0}
-            <Carousel images={enterprise.images} alt="{enterprise.name} photo" />
+            <Carousel
+                images={enterprise.images}
+                alt="{enterprise.name} photo"
+            />
         {:else}
             <div class="placeholder">Photos coming soon</div>
         {/if}
@@ -107,7 +110,11 @@
             "details details"
             "buy buy"
             "deliver deliver";
-        padding: $gap-large;
+        padding: $gap-small;
+
+        @include from($breakpoint-medium) {
+            padding: $gap-large;
+        }
 
         header {
             position: sticky;
